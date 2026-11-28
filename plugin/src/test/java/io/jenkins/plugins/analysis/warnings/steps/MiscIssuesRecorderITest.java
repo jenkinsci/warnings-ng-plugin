@@ -345,6 +345,7 @@ class MiscIssuesRecorderITest extends IntegrationTestWithJenkinsPerSuite {
      * the message that is stored in the result (and shown on the Log Messages page) stays plain text.
      */
     @Test
+    @SuppressWarnings("PMD.UnusedReturnValue")
     void shouldLinkResultInConsoleLog() throws IOException {
         var job = createFreeStyleProject();
         enableEclipseWarnings(job);
@@ -357,8 +358,11 @@ class MiscIssuesRecorderITest extends IntegrationTestWithJenkinsPerSuite {
         assertThat(getConsoleLog(result)).contains(message);
 
         var html = new StringWriter();
-        assertThat(build.getLogText().writeHtmlTo(0, html)).isPositive();
-        assertThat(html.toString()).contains(build.getUrl() + id + "'").contains(id + "</a>");
+        build.getLogText().writeHtmlTo(0, html);
+        assertThat(html.toString())
+                .containsPattern(Pattern.compile("Attaching ResultAction with ID '<a href='[^']*"
+                        + Pattern.quote(build.getUrl() + id) + "'>" + Pattern.quote(id)
+                        + "</a>' to build '" + Pattern.quote(build.toString()) + "'\\."));
 
         assertThat(result.getInfoMessages()).contains(message);
         assertThat(result.getInfoMessages()).noneMatch(line -> line.contains("\u001B"));

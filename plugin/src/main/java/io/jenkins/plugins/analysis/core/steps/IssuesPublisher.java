@@ -4,6 +4,7 @@ import edu.hm.hafner.analysis.Issue;
 import edu.hm.hafner.analysis.IssuesInModifiedCodeMarker;
 import edu.hm.hafner.analysis.Report;
 import edu.hm.hafner.util.FilteredLog;
+import hudson.console.HyperlinkNote;
 import hudson.model.Result;
 import hudson.model.Run;
 import io.jenkins.plugins.analysis.core.model.AggregationAction;
@@ -28,6 +29,7 @@ import io.jenkins.plugins.util.QualityGateResult;
 import io.jenkins.plugins.util.QualityGateStatus;
 import io.jenkins.plugins.util.ResultHandler;
 import java.nio.charset.Charset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -38,8 +40,15 @@ import java.util.stream.Collectors;
  *
  * @author Ullrich Hafner
  */
-@SuppressWarnings({"checkstyle:ClassFanOutComplexity", "checkstyle:ClassDataAbstractionCoupling"})
+@SuppressWarnings({
+    "checkstyle:ClassFanOutComplexity",
+    "checkstyle:ClassDataAbstractionCoupling",
+    "PMD.CouplingBetweenObjects",
+    "PMD.GodClass"
+})
 class IssuesPublisher {
+    static final String ATTACHING_MESSAGE = "Attaching ResultAction with ID '%s' to build '%s'.";
+
     private final AnnotatedReport report;
     private final Run<?, ?> run;
     private final DeltaCalculator deltaCalculator;
@@ -130,8 +139,8 @@ class IssuesPublisher {
             }
         }
 
-        issues.logInfo(AttachMessageLinker.ATTACHING_MESSAGE, getId(), run);
-        logger.logInfoMessages(new AttachMessageLinker(run, getId()).linkResult(issues.getInfoMessages()));
+        issues.logInfo(ATTACHING_MESSAGE, getId(), run);
+        logger.logInfoMessages(linkResult(issues.getInfoMessages()));
         logger.logErrorMessages(issues.getErrorMessages());
 
         var result = new AnalysisHistory(run, selector)
@@ -163,6 +172,27 @@ class IssuesPublisher {
         }
 
         return action;
+    }
+
+    /**
+     * Returns a copy of the specified messages, where the ID in the "Attaching ResultAction" message is a hyperlink to
+     * the result page. The messages that are stored in the report are not modified.
+     *
+     * @param infoMessages
+     *         the info messages of the report
+     *
+     * @return the messages that should be printed to the console
+     */
+    private List<String> linkResult(final Iterable<String> infoMessages) {
+        var plain = ATTACHING_MESSAGE.formatted(getId(), run);
+        var url = "/" + run.getUrl() + getId();
+        var linked = ATTACHING_MESSAGE.formatted(HyperlinkNote.encodeTo(url, getId()), run);
+
+        List<String> messages = new ArrayList<>();
+        for (String message : infoMessages) {
+            messages.add(plain.equals(message) ? linked : message);
+        }
+        return messages;
     }
 
     private long count(final Report issues) {
