@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.warnings.steps;
 
-import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThat;
 
 import hudson.matrix.AxisList;
 import hudson.matrix.MatrixBuild;
@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
  *
  * @author Ullrich Hafner
  */
+@SuppressWarnings("PMD.ControlFlowInTest")
 class MatrixJobITest extends IntegrationTestWithJenkinsPerSuite {
     /**
      * Build a matrix job with three configurations. For each configuration, a different set of warnings will be parsed

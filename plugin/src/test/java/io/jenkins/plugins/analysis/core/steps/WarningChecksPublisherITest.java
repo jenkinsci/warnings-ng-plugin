@@ -1,8 +1,9 @@
 package io.jenkins.plugins.analysis.core.steps;
 
-import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThat;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.model.AbstractProject;
 import hudson.model.FreeStyleProject;
 import hudson.model.Run;
@@ -169,6 +170,7 @@ class WarningChecksPublisherITest extends IntegrationTestWithJenkinsPerSuite {
 
     @ParameterizedTest(name = "Map warning severity {0} to checks level {1}")
     @CsvSource({"LOW, NOTICE", "NORMAL, WARNING", "HIGH, WARNING", "ERROR, FAILURE"})
+    @SuppressFBWarnings(value = "VA_FORMAT_STRING_USES_NEWLINE", justification = "not relevant here")
     void shouldMapSeverities(final String gccWarningPrefix, final ChecksAnnotationLevel expectedAnnotationLevel) {
         var project = getFreeStyleJob();
         enableWarnings(project, configurePattern(new WarningsPlugin()));

@@ -5,7 +5,6 @@ import edu.hm.hafner.analysis.Severity;
 import edu.hm.hafner.echarts.Build;
 import edu.hm.hafner.util.VisibleForTesting;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.model.Run;
 import io.jenkins.plugins.analysis.core.charts.JenkinsBuild;
 import io.jenkins.plugins.analysis.core.util.IssuesStatistics;
@@ -46,9 +45,6 @@ import org.jenkinsci.plugins.scriptsecurity.sandbox.whitelists.Whitelisted;
  *
  * @author Ullrich Hafner
  */
-@SuppressFBWarnings(
-        value = "SE, DESERIALIZATION_GADGET",
-        justification = "transient fields are restored using a Jenkins callback (or are checked for null)")
 @SuppressWarnings({
     "PMD.GodClass",
     "PMD.CouplingBetweenObjects",

@@ -4,7 +4,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import edu.hm.hafner.analysis.ParsingException;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -41,7 +40,6 @@ class RemoteAxivionDashboard implements AxivionDashboard {
     }
 
     @Override
-    @SuppressFBWarnings(value = "RCN", justification = "Value might be null in old serializations")
     public JsonObject getIssues(final AxIssueKind kind) {
         var credentialsProvider = new BasicCredentialsProvider();
         credentialsProvider.setCredentials(AuthScope.ANY, credentials);

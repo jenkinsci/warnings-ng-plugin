@@ -1,7 +1,8 @@
 package io.jenkins.plugins.analysis.warnings.steps;
 
-import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
-import static net.javacrumbs.jsonunit.assertj.JsonAssertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThat;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.entry;
+import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.mockito.Mockito.*;
 
 import edu.hm.hafner.analysis.Issue;
@@ -241,6 +242,7 @@ class MiscIssuesRecorderITest extends IntegrationTestWithJenkinsPerSuite {
      * build should report 6 and 4 issues.
      */
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void shouldCreateMultipleActionsIfAggregationDisabled() {
         List<AnalysisResult> results = runJobWithAggregation(false);
 
@@ -345,7 +347,6 @@ class MiscIssuesRecorderITest extends IntegrationTestWithJenkinsPerSuite {
      * the message that is stored in the result (and shown on the Log Messages page) stays plain text.
      */
     @Test
-    @SuppressWarnings("PMD.UnusedReturnValue")
     void shouldLinkResultInConsoleLog() throws IOException {
         var job = createFreeStyleProject();
         enableEclipseWarnings(job);
@@ -358,7 +359,9 @@ class MiscIssuesRecorderITest extends IntegrationTestWithJenkinsPerSuite {
         assertThat(getConsoleLog(result)).contains(message);
 
         var html = new StringWriter();
-        build.getLogText().writeHtmlTo(0, html);
+        assertThat(build.getLogText().writeHtmlTo(0, html))
+                .as("HTML log must not be empty")
+                .isNotZero();
         assertThat(html.toString())
                 .containsPattern(Pattern.compile("Attaching ResultAction with ID '<a href='[^']*"
                         + Pattern.quote(build.getUrl() + id) + "'>" + Pattern.quote(id)

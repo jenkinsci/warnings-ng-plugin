@@ -4,7 +4,6 @@ import edu.hm.hafner.analysis.Severity;
 import edu.hm.hafner.util.FilteredLog;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.AbortException;
 import hudson.Extension;
 import hudson.FilePath;
@@ -424,7 +423,6 @@ public class PublishIssuesStep extends Step implements Serializable {
     /**
      * Actually performs the execution of the associated step.
      */
-    @SuppressFBWarnings(value = "THROWS", justification = "false positive")
     static class Execution extends AnalysisExecution<ResultAction> {
         @Serial
         private static final long serialVersionUID = 6438321240776419897L;

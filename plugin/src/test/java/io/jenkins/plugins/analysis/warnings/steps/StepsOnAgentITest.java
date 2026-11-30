@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.warnings.steps;
 
-import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThat;
 
 import hudson.model.Run;
 import io.jenkins.plugins.analysis.core.model.AnalysisResult;
@@ -66,6 +66,7 @@ class StepsOnAgentITest extends IntegrationTestWithJenkinsPerTest {
      * Creates a JenkinsFile with parallel steps and aggregates the warnings.
      */
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void shouldRecordOutputOfParallelSteps() {
         var job = createPipeline();
 

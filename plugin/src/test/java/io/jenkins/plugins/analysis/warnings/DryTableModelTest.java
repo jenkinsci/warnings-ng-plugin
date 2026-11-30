@@ -1,13 +1,12 @@
 package io.jenkins.plugins.analysis.warnings;
 
-import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
-import static net.javacrumbs.jsonunit.assertj.JsonAssertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThat;
+import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 
 import edu.hm.hafner.analysis.DuplicationGroup;
 import edu.hm.hafner.analysis.Issue;
 import edu.hm.hafner.analysis.IssueBuilder;
 import edu.hm.hafner.analysis.Report;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.jenkins.plugins.analysis.core.model.AbstractDetailsModelTest;
 import io.jenkins.plugins.analysis.warnings.DuplicateCodeScanner.DryModel;
 import java.util.Locale;
@@ -22,7 +21,6 @@ class DryTableModelTest extends AbstractDetailsModelTest {
     private static final String DESCRIPTION = "DESCRIPTION";
 
     @Test
-    @SuppressFBWarnings("DMI")
     void shouldConvertIssueToArrayOfColumns() {
         try (var builder = new IssueBuilder()) {
             Locale.setDefault(Locale.ENGLISH);

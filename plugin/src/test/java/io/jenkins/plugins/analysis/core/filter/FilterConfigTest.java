@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.core.filter;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import edu.hm.hafner.analysis.Issue;
 import edu.hm.hafner.analysis.IssueBuilder;
@@ -153,6 +153,7 @@ class FilterConfigTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void shouldBlockSymlinkEscapingWorkspace() throws IOException {
         var outside = Files.createTempDirectory("outside");
         try {

@@ -5,6 +5,7 @@ import edu.hm.hafner.analysis.Report;
 import edu.hm.hafner.util.FilteredLog;
 import edu.hm.hafner.util.PathUtil;
 import edu.hm.hafner.util.VisibleForTesting;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.FilePath;
 import hudson.model.Run;
 import hudson.remoting.VirtualChannel;
@@ -485,6 +486,10 @@ public class AffectedFilesResolver {
             zipOutputStream.closeEntry();
         }
 
+        @SuppressWarnings("ResultOfMethodCallIgnored")
+        @SuppressFBWarnings(
+                value = "RV_RETURN_VALUE_IGNORED_BAD_PRACTICE",
+                justification = "In case of an error, the folder is not deleted")
         private void deleteFolder(final File folder) {
             if (!folder.isDirectory()) {
                 folder.delete();
