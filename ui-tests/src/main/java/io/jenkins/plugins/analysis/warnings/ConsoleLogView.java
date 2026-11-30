@@ -1,15 +1,12 @@
 package io.jenkins.plugins.analysis.warnings;
 
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
-
 import com.google.inject.Injector;
-
 import java.net.URL;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-
 import org.jenkinsci.test.acceptance.po.PageObject;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 
 /**
  * Page object that represents the part of the console log that contains the issue.
