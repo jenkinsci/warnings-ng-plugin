@@ -73,7 +73,7 @@
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>analysis-model-api</artifactId>
       <!-- TODO: Remove when release is part of the BOM -->
-      <version>14.18.0-1028.v9c938eeda_ef2</version>
+      <version>14.21.0-1046.vb_feb_1256ee9f</version>
     </dependency>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
