@@ -5,7 +5,7 @@
   <parent>
     <groupId>org.jvnet.hudson.plugins</groupId>
     <artifactId>analysis-pom</artifactId>
-    <version>12.3420.vd10575d6f82d</version>
+    <version>12.3451.v55e2906fc6ff</version>
     <relativePath />
   </parent>
 
