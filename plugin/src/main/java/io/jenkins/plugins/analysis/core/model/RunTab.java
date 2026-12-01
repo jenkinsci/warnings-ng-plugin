@@ -307,7 +307,7 @@ public class RunTab extends Tab {
             return new IssuesTableRedirect(run);
         }
 
-        throw new NoSuchElementException("No warnings found for " + getObject());
+        throw new NoSuchElementException("No warnings found for name '" + name + "' and " + getObject());
     }
 
     private Object createSourceView(
