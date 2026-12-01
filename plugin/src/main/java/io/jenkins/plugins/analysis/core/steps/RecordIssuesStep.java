@@ -3,7 +3,6 @@ package io.jenkins.plugins.analysis.core.steps;
 import edu.hm.hafner.analysis.Severity;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
 import hudson.FilePath;
 import hudson.model.Result;
@@ -664,7 +663,6 @@ public class RecordIssuesStep extends Step implements Serializable {
     /**
      * Actually performs the execution of the associated step.
      */
-    @SuppressFBWarnings(value = "THROWS", justification = "false positive")
     static class Execution extends AnalysisExecution<List<AnalysisResult>> {
         @Serial
         private static final long serialVersionUID = -2840020502160375407L;

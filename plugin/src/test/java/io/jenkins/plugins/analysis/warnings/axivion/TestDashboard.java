@@ -59,7 +59,7 @@ class TestDashboard implements AxivionDashboard {
      * @author Kohsuke Kawaguchi
      */
     @SuppressWarnings("all")
-    @SuppressFBWarnings({"DM", "URLCONNECTION_SSRF_FD"})
+    @SuppressFBWarnings("URLCONNECTION_SSRF_FD")
     public static class Resource {
         public final URL url;
 

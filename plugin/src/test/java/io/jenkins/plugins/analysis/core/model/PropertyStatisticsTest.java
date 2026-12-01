@@ -1,6 +1,7 @@
 package io.jenkins.plugins.analysis.core.model;
 
-import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThat;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThatExceptionOfType;
 
 import com.google.errorprone.annotations.MustBeClosed;
 import edu.hm.hafner.analysis.IssueBuilder;
@@ -121,6 +122,7 @@ class PropertyStatisticsTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void shouldReturnToolTip() {
         var statistics = new PropertyStatistics(
                 new Report(), new Report(), "category", string -> KEY.equals(string) ? KEY : "tooltip");

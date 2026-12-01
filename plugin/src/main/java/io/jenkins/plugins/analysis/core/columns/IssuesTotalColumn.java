@@ -2,7 +2,6 @@ package io.jenkins.plugins.analysis.core.columns;
 
 import edu.hm.hafner.util.VisibleForTesting;
 import edu.umd.cs.findbugs.annotations.NonNull;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
 import hudson.model.Job;
 import hudson.model.Run;
@@ -65,9 +64,6 @@ public class IssuesTotalColumn extends ListViewColumn {
      *
      * @return this
      */
-    @SuppressFBWarnings(
-            value = "RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE",
-            justification = "Deserialization of instances that do not have all fields yet")
     protected Object readResolve() {
         if (type == null) {
             type = StatisticProperties.TOTAL;

@@ -3,7 +3,6 @@ package io.jenkins.plugins.analysis.warnings;
 import edu.hm.hafner.analysis.IssueBuilder;
 import edu.hm.hafner.analysis.Report;
 import edu.hm.hafner.analysis.Severity;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.Charset;
@@ -88,9 +87,6 @@ class GrepScanner {
      *
      * @return a report containing one issue per matching line
      */
-    @SuppressFBWarnings(
-            value = "RCN_REDUNDANT_NULLCHECK_WOULD_HAVE_BEEN_A_NPE",
-            justification = "https://github.com/spotbugs/spotbugs/issues/756")
     Report scan(final Path file, final Charset charset) {
         try (Stream<String> lines = Files.lines(file, charset);
                 IssueBuilder issueBuilder = new IssueBuilder()) {

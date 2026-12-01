@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.core.model;
 
-import static io.jenkins.plugins.analysis.core.testutil.Assertions.*;
+import static io.jenkins.plugins.analysis.core.testutil.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 import hudson.model.FreeStyleBuild;
@@ -11,6 +11,7 @@ import io.jenkins.plugins.util.QualityGateResult;
 import io.jenkins.plugins.util.QualityGateStatus;
 import java.util.Collections;
 import java.util.Optional;
+import jenkins.model.Jenkins;
 import org.assertj.core.util.Lists;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -84,8 +85,13 @@ class ResetQualityGateCommandTest {
         var command = new ResetQualityGateCommand();
 
         FreeStyleProject parent = mock(FreeStyleProject.class);
+        var jenkins = mock(Jenkins.class);
+        when(parent.getParent()).thenReturn(jenkins);
+
         command.setJenkinsFacade(configureCorrectUserRights(true, parent));
         FreeStyleBuild selectedBuild = mock(FreeStyleBuild.class);
+        when(selectedBuild.getParent()).thenReturn(parent);
+
         when(selectedBuild.getActions(ResetReferenceAction.class))
                 .thenReturn(Lists.list(new ResetReferenceAction("other")));
         when(selectedBuild.getActions(ResultAction.class)).thenReturn(Collections.emptyList());

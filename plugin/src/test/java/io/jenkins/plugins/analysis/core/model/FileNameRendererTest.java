@@ -1,11 +1,10 @@
 package io.jenkins.plugins.analysis.core.model;
 
-import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 import edu.hm.hafner.analysis.IssueBuilder;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.model.Run;
 import io.jenkins.plugins.analysis.core.util.BuildFolderFacade;
 import io.jenkins.plugins.analysis.core.util.ConsoleLogHandler;
@@ -14,7 +13,6 @@ import org.junit.jupiter.api.Test;
 /**
  * Tests the class {@link FileNameRenderer}.
  */
-@SuppressFBWarnings("DMI")
 class FileNameRendererTest {
     @Test
     void shouldExtractBaseName() {

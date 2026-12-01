@@ -1,10 +1,9 @@
 package io.jenkins.plugins.analysis.core.charts;
 
-import static java.util.Arrays.*;
-import static org.assertj.core.api.Assertions.*;
+import static java.util.Arrays.asList;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.jenkins.plugins.analysis.core.model.AnalysisResult;
 import io.jenkins.plugins.analysis.core.util.HealthDescriptor;
 import java.util.ArrayList;
@@ -24,7 +23,6 @@ class HealthSeriesBuilderTest {
     private static final int HEALTH_THRESHOLD = 2;
     private static final int UNHEALTHY_THRESHOLD = 5;
 
-    @SuppressFBWarnings("UPM")
     private static Stream<Arguments> testData() {
         return Stream.of(
                 new TestArgumentsBuilder()
@@ -79,6 +77,7 @@ class HealthSeriesBuilderTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("testData")
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void testComputeSeries(
             final String name,
             final HealthDescriptor descriptor,

@@ -267,6 +267,7 @@ class StepsITest extends IntegrationTestWithJenkinsPerSuite {
     @ParameterizedTest(name = "{index} => Logging quiet flag: {0}")
     @ValueSource(booleans = {true, false})
     @DisplayName("Verify quiet property for logger")
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void shouldToggleQuietStatusOfLogger(final boolean quiet) {
         var job = createPipelineWithWorkspaceFilesWithSuffix("checkstyle1.xml");
 

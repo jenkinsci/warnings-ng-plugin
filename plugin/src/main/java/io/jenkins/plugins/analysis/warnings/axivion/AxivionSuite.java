@@ -9,7 +9,6 @@ import edu.hm.hafner.analysis.ParsingException;
 import edu.hm.hafner.analysis.Report;
 import edu.hm.hafner.util.VisibleForTesting;
 import edu.umd.cs.findbugs.annotations.NonNull;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
 import hudson.FilePath;
 import hudson.model.BuildableItem;
@@ -299,7 +298,6 @@ public final class AxivionSuite extends Tool {
          *
          * @return {@link FormValidation#ok()} is a valid url
          */
-        @SuppressFBWarnings("PATH_TRAVERSAL_IN")
         @POST
         public FormValidation doCheckBasedir(
                 @AncestorInPath final BuildableItem project, @QueryParameter final String basedir) {

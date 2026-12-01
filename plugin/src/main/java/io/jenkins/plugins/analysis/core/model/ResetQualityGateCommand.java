@@ -112,15 +112,15 @@ public class ResetQualityGateCommand {
             return true;
         }
 
-        Object parent = selectedBuild.getParent();
-        while (parent instanceof Item) {
-            Item item = (Item) parent;
+        Item parent = selectedBuild.getParent();
+        while (true) {
+            Item item = parent;
             if (jenkinsFacade.hasPermission(Item.CONFIGURE, item)) {
                 return true;
             }
             ItemGroup<?> itemParent = item.getParent();
             if (itemParent instanceof Item) {
-                parent = itemParent;
+                parent = (Item) itemParent;
             } else {
                 break;
             }

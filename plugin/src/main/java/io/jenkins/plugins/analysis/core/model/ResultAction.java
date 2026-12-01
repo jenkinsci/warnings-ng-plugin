@@ -5,7 +5,6 @@ import edu.hm.hafner.analysis.Report;
 import edu.hm.hafner.util.Generated;
 import edu.hm.hafner.util.VisibleForTesting;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.model.Action;
 import hudson.model.HealthReport;
 import hudson.model.HealthReportingAction;
@@ -42,7 +41,6 @@ import org.kohsuke.stapler.bind.JavaScriptMethod;
  * @author Ullrich Hafner
  */
 @SuppressWarnings({"checkstyle:ClassFanOutComplexity", "checkstyle:ClassDataAbstractionCoupling"})
-@SuppressFBWarnings(value = "SE", justification = "transient field owner ist restored using a Jenkins callback")
 public class ResultAction implements HealthReportingAction, LastBuildAction, RunAction2, StaplerProxy, Serializable {
     @Serial
     private static final long serialVersionUID = 6683647181785654908L;
@@ -473,7 +471,7 @@ public class ResultAction implements HealthReportingAction, LastBuildAction, Run
         @VisibleForTesting
         @Override
         @SuppressWarnings("PMD.InternalApiUsage")
-        protected String getDefaultName() {
+        String getDefaultName() {
             return decorated.getDefaultName();
         }
 
@@ -514,7 +512,7 @@ public class ResultAction implements HealthReportingAction, LastBuildAction, Run
         }
 
         @Override
-        protected Localizable getToolTipLocalizable(final int numberOfItems) {
+        Localizable getToolTipLocalizable(final int numberOfItems) {
             return decorated.getToolTipLocalizable(numberOfItems);
         }
 
