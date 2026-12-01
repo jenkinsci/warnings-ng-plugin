@@ -27,7 +27,11 @@ import org.kohsuke.stapler.verb.GET;
 /**
  * Defines the Warnings tab for a run.
  */
-@SuppressWarnings({"checkstyle:ClassDataAbstractionCoupling", "PMD.CouplingBetweenObjects"})
+@SuppressWarnings({
+    "checkstyle:ClassDataAbstractionCoupling",
+    "checkstyle:ClassFanOutComplexity",
+    "PMD.CouplingBetweenObjects"
+})
 public class RunTab extends Tab {
     static final String URL = "warnings";
     static final String ICON = "symbol-warning-outline plugin-ionicons-api";
@@ -260,15 +264,22 @@ public class RunTab extends Tab {
      * </p>
      *
      * <p>
+     * If the run has no such issue, the request is redirected to the issues page of the run, see
+     * {@link IssuesTableRedirect}. This is required for the previous and next build links of a source code page: the
+     * IDs of the issues are different in every build, so these links usually point to issues that do not exist in
+     * the target build.
+     * </p>
+     *
+     * <p>
      * Additionally, the URL {@code remote-api} is resolved to the remote API page, see {@link #createRemoteApi()}.
      * </p>
      *
      * @param name
      *         the link to the affected file of an issue, or {@code remote-api}
      *
-     * @return the view that shows the affected file or the remote API page
+     * @return the view that shows the affected file, the redirect to the issues page, or the remote API page
      * @throws NoSuchElementException
-     *         if there is no such issue
+     *         if the name is neither a link to the affected file of an issue nor {@code remote-api}
      */
     public Object getDynamic(final String name) {
         if (RemoteApiModel.URL.equals(name)) {
@@ -293,6 +304,7 @@ public class RunTab extends Tab {
                     return createFixedSourceView(run, action, reference.get(), issue.get());
                 }
             }
+            return new IssuesTableRedirect(run);
         }
 
         throw new NoSuchElementException("No warnings found for " + getObject());
@@ -340,5 +352,29 @@ public class RunTab extends Tab {
                 .flatMap(reference -> reference.getActions(ResultAction.class).stream()
                         .filter(referenceAction -> referenceAction.getId().equals(action.getId()))
                         .findFirst());
+    }
+
+    /**
+     * Redirects all requests to the issues page of the run. Stapler does not render an {@link HttpResponse} that is
+     * returned by {@link #getDynamic(String)}, it resolves the remaining URL on that object. So the redirect needs to
+     * be part of a web method that Stapler invokes for any remaining URL (similar to {@code Run.RedirectUp} in core).
+     * The redirect target is derived from the URL of the run (and not from the request), and it is resolved via the
+     * context path, so it is independent of whether the request URL ends with a slash.
+     */
+    public static final class IssuesTableRedirect {
+        private final String runUrl;
+
+        IssuesTableRedirect(final Run<?, ?> run) {
+            runUrl = run.getUrl();
+        }
+
+        /**
+         * Redirects any URL below this object to the issues page of the run.
+         *
+         * @return the redirect to the issues page
+         */
+        public HttpResponse doDynamic() {
+            return HttpResponses.redirectViaContextPath(runUrl + URL + "/" + IssuesPageModel.URL);
+        }
     }
 }
