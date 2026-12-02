@@ -303,8 +303,8 @@ class RunTabTest {
             assertThat(source.getObject()).isSameAs(run);
             assertThat(source.getIssues()).containsExactly(sameFile, selected);
         });
-        assertThatExceptionOfType(NoSuchElementException.class)
-                .isThrownBy(() -> tab.getDynamic("source.00000000-0000-0000-0000-000000000000"));
+        assertThat(tab.getDynamic("source.00000000-0000-0000-0000-000000000000"))
+                .isInstanceOf(RunTab.IssuesTableRedirect.class);
     }
 
     /**
@@ -347,7 +347,7 @@ class RunTabTest {
 
         var tab = new RunTab(run);
 
-        assertThatExceptionOfType(NoSuchElementException.class).isThrownBy(() -> tab.getDynamic(link));
+        assertThat(tab.getDynamic(link)).isInstanceOf(RunTab.IssuesTableRedirect.class);
 
         when(pmd.getResult().getReferenceBuild()).thenAnswer(invocation -> Optional.of(reference));
 
@@ -428,6 +428,47 @@ class RunTabTest {
 
         verify(response).sendError(eq(HttpServletResponse.SC_NOT_FOUND), anyString());
         verify(response, never()).sendRedirect(anyInt(), anyString());
+    }
+
+    /**
+     * Verifies that a link to the affected file of an issue that does not exist in the run redirects to the issues
+     * page of the run. Such links are created by the previous and next build links of a source code page.
+     *
+     * @throws IOException
+     *         never thrown
+     * @throws ServletException
+     *         never thrown
+     */
+    @Test
+    void shouldRedirectToIssuesPageIfThereIsNoSuchIssue() throws IOException, ServletException {
+        verifyRedirectToIssuesPage(createResultActionWithIssues("pmd", createReport(createIssue("file.txt", 1))));
+    }
+
+    /**
+     * Verifies that a link to the affected file of an issue redirects to the issues page of the run if the run has
+     * no warnings at all.
+     *
+     * @throws IOException
+     *         never thrown
+     * @throws ServletException
+     *         never thrown
+     */
+    @Test
+    void shouldRedirectToIssuesPageIfThereAreNoWarnings() throws IOException, ServletException {
+        verifyRedirectToIssuesPage();
+    }
+
+    private void verifyRedirectToIssuesPage(final ResultAction... actions) throws IOException, ServletException {
+        Run<?, ?> run = mock(Run.class);
+        when(run.getUrl()).thenReturn("job/x/42/");
+        when(run.getActions(ResultAction.class)).thenReturn(List.of(actions));
+        var response = mock(StaplerResponse2.class);
+
+        var redirect = new RunTab(run).getDynamic("source.00000000-0000-0000-0000-000000000000");
+
+        assertThat(redirect).isInstanceOf(RunTab.IssuesTableRedirect.class);
+        ((RunTab.IssuesTableRedirect) redirect).doDynamic().generateResponse(createRequest(), response, new Object());
+        verify(response).sendRedirect(anyInt(), eq("/jenkins/job/x/42/warnings/table"));
     }
 
     /**
