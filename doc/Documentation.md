@@ -396,17 +396,13 @@ When a team wants to investigate how the quality of the project changes over tim
 
 You can affect the selection of the reference build with the following property:
 
-- `ignoreQualityGate`: This option is only available if you have a quality gate enabled for your job. Then you can enable this option to always select the previous build as baseline. That means that the plugin marks only those issues as new that have been submitted in the current build. Previously new issues in older builds will the plugin convert and classify as outstanding issues. Think carefully before selecting this option because then manually starting a new build (without source code changes) will convert all previously new issues to outstanding. Therefore, this option is disabled by default: a reference build is always a build that passed all quality gates. As soon as a build does not pass the quality gate, the reference will be frozen until all new issues will be resolved again. This means, that new issues will be aggregated from build to build until the original cause for the failure, and all those additional new issues have been resolved. This helps much more to keep your project clean: as soon as there are new issues, Jenkins will mark all builds as unstable until the issues have been resolved. Note that the reference build recorder skips failed builds by default (see option `requiredResult` of the `discoverReferenceBuild` step). Builds of the current job that failed only due to a quality gate of the warnings plugin are considered nevertheless, since their analysis results are accurate: if `ignoreQualityGate` is set, then such a build will be used as baseline, otherwise it will be skipped like any other build that missed a quality gate.
+- `ignoreQualityGate`: This option is only available if you have a quality gate enabled for your job. Then you can enable this option to always select the previous build as baseline. That means that the plugin marks only those issues as new that have been submitted in the current build. Previously new issues in older builds will the plugin convert and classify as outstanding issues. Think carefully before selecting this option because then manually starting a new build (without source code changes) will convert all previously new issues to outstanding. Therefore, this option is disabled by default: a reference build is always a build that passed all quality gates. As soon as a build does not pass the quality gate, the reference will be frozen until all new issues will be resolved again. This means, that new issues will be aggregated from build to build until the original cause for the failure, and all those additional new issues have been resolved. This helps much more to keep your project clean: as soon as there are new issues, Jenkins will mark all builds as unstable until the issues have been resolved. Note that the reference build recorder may skip failed builds depending on the value of `requiredResult` passed to the `discoverReferenceBuild` step. Builds of the current job that failed only due to a quality gate of the warnings plugin are considered nevertheless, since their analysis results are accurate: if `ignoreQualityGate` is set, then such a build will be used as baseline, otherwise it will be skipped like any other build that missed a quality gate.
 
-You can use checkboxes to change the default values of these options, see image below.
-
-![reference build configuration](images/reference-warnings.png)
-
-These options are available for pipelines as well: 
+You can use the "Ignore Quality Gate" checkbox to change the default value, or modify it in pipeline code as follows:
 
 ```groovy
 discoverReferenceBuild()
-recordIssues tool: java(), ignoreQualityGate: false, ignoreFailedBuilds: true
+recordIssues tool: java(), ignoreQualityGate: false
 ```
 
 ### Selecting a baseline in the target job
@@ -441,7 +437,7 @@ Please note that the parameter `referenceJob` can be used even for non-Git proje
 
 ```groovy
     discoverGitReferenceBuild referenceJob: 'my-project/main-branch'
-    recordIssues tool: java(), ignoreQualityGate: false, ignoreFailedBuilds: true
+    recordIssues tool: java(), ignoreQualityGate: false
 ```
 
 A corresponding Freestyle configuration is given in the following screenshot. 
