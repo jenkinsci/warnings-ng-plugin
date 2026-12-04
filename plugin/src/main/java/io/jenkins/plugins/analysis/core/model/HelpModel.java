@@ -112,7 +112,8 @@ public class HelpModel implements ModelObject {
 
     /**
      * Returns all criticalities of quality gates, i.e., what happens with the step and the build if a quality gate
-     * is missed. The name of a criticality is the value that is used in the configuration of a pipeline.
+     * is missed. The name of a criticality is the value that is used in the configuration of a pipeline. The icons
+     * are the same as the criticality icons of the quality gates on the overview page.
      *
      * @return the criticalities of the quality gates
      */
@@ -121,26 +122,30 @@ public class HelpModel implements ModelObject {
                 .map(criticality -> new HelpEntry(
                         criticality.name(),
                         OverviewModel.describeCriticality(criticality),
-                        criticality.getStatus().getIconClass()))
+                        OverviewModel.getCriticalityIcon(criticality),
+                        OverviewModel.getCriticalityColor(criticality)))
                 .toList();
     }
 
     /**
      * An entry of a table on the help page: the name of a term and its description.
      */
+    @SuppressWarnings("PMD.DataClass") // Used to render the tables in the Jelly view
     public static final class HelpEntry {
         private final String name;
         private final String description;
         private final String icon;
+        private final String color;
 
         private HelpEntry(final String name, final String description) {
-            this(name, description, "");
+            this(name, description, "", "");
         }
 
-        private HelpEntry(final String name, final String description, final String icon) {
+        private HelpEntry(final String name, final String description, final String icon, final String color) {
             this.name = name;
             this.description = description;
             this.icon = icon;
+            this.color = color;
         }
 
         /**
@@ -168,6 +173,15 @@ public class HelpModel implements ModelObject {
          */
         public String getIcon() {
             return icon;
+        }
+
+        /**
+         * Returns the CSS class that defines the color of the icon.
+         *
+         * @return the CSS class of the color, or an empty string if the term has no icon
+         */
+        public String getColor() {
+            return color;
         }
     }
 }

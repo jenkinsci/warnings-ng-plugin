@@ -90,7 +90,7 @@ class HelpModelTest {
     }
 
     /**
-     * Verifies that each criticality of a quality gate is described with the icon of the resulting status.
+     * Verifies that each criticality of a quality gate is described with the same icon as on the overview page.
      *
      * @param criticality
      *         the criticality of the quality gate
@@ -105,7 +105,8 @@ class HelpModelTest {
                 .filteredOn(entry -> entry.getName().equals(criticality.name()))
                 .singleElement()
                 .satisfies(entry -> assertThat(entry)
-                        .hasIcon(criticality.getStatus().getIconClass())
+                        .hasIcon(OverviewModel.getCriticalityIcon(criticality))
+                        .hasColor(OverviewModel.getCriticalityColor(criticality))
                         .hasDescription(OverviewModel.describeCriticality(criticality)));
     }
 }
