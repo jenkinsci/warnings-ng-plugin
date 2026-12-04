@@ -88,7 +88,7 @@
                   <tr>
                     <td class="wng-table__name">
                       <span class="wng-table__icon-name">
-                        <l:icon src="${entry.icon}" class="icon-sm" alt=""/>
+                        <l:icon src="${entry.icon}" class="icon-sm ${entry.color}" alt=""/>
                         ${entry.name}
                       </span>
                     </td>

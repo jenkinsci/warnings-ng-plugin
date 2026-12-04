@@ -491,7 +491,21 @@ public class OverviewModel implements ModelObject {
      * @return the icon
      */
     public String getCriticalityIcon(final QualityGate qualityGate) {
-        return isFailing(qualityGate) ? ERROR_ICON : WARNING_ICON;
+        return getCriticalityIcon(qualityGate.getCriticality());
+    }
+
+    /**
+     * Returns the icon that visualizes the specified criticality: an error icon for criticalities that fail the step
+     * or build, and a warning icon for criticalities that mark the step or build as unstable. Used by the overview
+     * and the help page.
+     *
+     * @param criticality
+     *         the criticality
+     *
+     * @return the icon
+     */
+    static String getCriticalityIcon(final QualityGateCriticality criticality) {
+        return isFailing(criticality) ? ERROR_ICON : WARNING_ICON;
     }
 
     /**
@@ -504,7 +518,20 @@ public class OverviewModel implements ModelObject {
      * @return the CSS class of the color
      */
     public String getCriticalityColor(final QualityGate qualityGate) {
-        return isFailing(qualityGate) ? ERROR_COLOR : WARNING_COLOR;
+        return getCriticalityColor(qualityGate.getCriticality());
+    }
+
+    /**
+     * Returns the CSS class that defines the color of the icon of the specified criticality (see
+     * {@link #getCriticalityIcon(QualityGateCriticality)}). Used by the overview and the help page.
+     *
+     * @param criticality
+     *         the criticality
+     *
+     * @return the CSS class of the color
+     */
+    static String getCriticalityColor(final QualityGateCriticality criticality) {
+        return isFailing(criticality) ? ERROR_COLOR : WARNING_COLOR;
     }
 
     /**
@@ -538,8 +565,7 @@ public class OverviewModel implements ModelObject {
         };
     }
 
-    private static boolean isFailing(final QualityGate qualityGate) {
-        var criticality = qualityGate.getCriticality();
+    private static boolean isFailing(final QualityGateCriticality criticality) {
         return criticality == QualityGateCriticality.ERROR || criticality == QualityGateCriticality.FAILURE;
     }
 
