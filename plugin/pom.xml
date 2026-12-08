@@ -49,8 +49,6 @@
     <!-- Jenkins Plug-in Dependencies Versions -->
     <flexible-publish.version>0.17</flexible-publish.version>
     <form-element-path.version>1.12</form-element-path.version>
-    <!-- TODO: Remove once the BOM ships mcp-server 0.217 or newer, the tests need TestCrumbIssuerMcpExtension -->
-    <mcp-server.version>0.231.v79b_26fb_c8182</mcp-server.version>
 
     <!-- Maven Surefire ArgLine -->
     <argLine>-Djava.awt.headless=true -Xmx1024m -Djenkins.test.timeout=1000 --add-opens java.base/java.lang=ALL-UNNAMED
@@ -58,22 +56,10 @@
       java.base/java.util.concurrent=ALL-UNNAMED</argLine>
   </properties>
 
-  <dependencyManagement>
-    <dependencies>
-      <dependency>
-        <groupId>org.jenkins-ci.plugins.workflow</groupId>
-        <artifactId>workflow-api</artifactId>
-        <version>1429.v7a_1b_efb_a_f7c5</version>
-      </dependency>
-    </dependencies>
-  </dependencyManagement>
-
   <dependencies>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>analysis-model-api</artifactId>
-      <!-- TODO: Remove when release is part of the BOM -->
-      <version>14.21.0-1046.vb_feb_1256ee9f</version>
     </dependency>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
@@ -86,7 +72,6 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>data-tables-api</artifactId>
-      <version>2.3.8-1647.vb_492e141cc87</version>
     </dependency>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
@@ -99,7 +84,6 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>forensics-api</artifactId>
-      <version>4.1977.v0f55b_7ee93a_4</version>
     </dependency>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
@@ -120,7 +104,6 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>mcp-server</artifactId>
-      <version>${mcp-server.version}</version>
       <optional>true</optional>
     </dependency>
     <dependency>
@@ -288,7 +271,6 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>data-tables-api</artifactId>
-      <version>2.3.8-1647.vb_492e141cc87</version>
       <classifier>tests</classifier>
       <scope>test</scope>
     </dependency>
@@ -297,7 +279,6 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>forensics-api</artifactId>
-      <version>4.1977.v0f55b_7ee93a_4</version>
       <classifier>tests</classifier>
       <scope>test</scope>
     </dependency>
@@ -310,7 +291,6 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>mcp-server</artifactId>
-      <version>${mcp-server.version}</version>
       <classifier>tests</classifier>
       <scope>test</scope>
       <optional>true</optional>
@@ -319,7 +299,6 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>plugin-util-api</artifactId>
-      <version>7.1403.vd380b_c42e90c</version>
       <classifier>tests</classifier>
       <scope>test</scope>
       <exclusions>
