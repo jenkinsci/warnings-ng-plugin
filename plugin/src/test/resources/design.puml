@@ -16,6 +16,7 @@ skinparam component {
 [Portlets] <<..core.portlets>>
 [Columns] <<..core.columns>>
 [MCP API] <<..core.mcp>>
+[Metrics] <<..core.metrics>>
 [Rest API] <<..core.restapi>>
 [Tokens] <<..core.tokens>>
 [Utilities] <<..core.util>> <<..api>>
@@ -47,5 +48,9 @@ skinparam component {
 [Filter] --> [Utilities]
 
 [MCP API] --> [Model]
+
+[Metrics] --> [Model]
+[Metrics] --> [Charts]
+[Metrics] --> [Utilities]
 
 @enduml
