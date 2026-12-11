@@ -48,7 +48,7 @@
     <testcontainers.version>2.0.5</testcontainers.version>
 
     <!-- Jenkins Plug-in Dependencies Versions -->
-    <metrics-aggregation.version>2.999999-SNAPSHOT</metrics-aggregation.version>
+    <metrics-aggregation.version>2.247.vb_cc7a_3174fb_e</metrics-aggregation.version>
     <flexible-publish.version>0.17</flexible-publish.version>
     <form-element-path.version>1.12</form-element-path.version>
 
