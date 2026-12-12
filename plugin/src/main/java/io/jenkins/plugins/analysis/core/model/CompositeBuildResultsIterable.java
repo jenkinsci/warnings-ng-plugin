@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  *
  * @author Ullrich Hafner
  */
-class CompositeBuildResultsIterable implements Iterable<BuildResult<AnalysisBuildResult>> {
+public class CompositeBuildResultsIterable implements Iterable<BuildResult<AnalysisBuildResult>> {
     private final Run<?, ?> start;
 
     /**
@@ -28,7 +28,7 @@ class CompositeBuildResultsIterable implements Iterable<BuildResult<AnalysisBuil
      * @param start
      *         the first (i.e., latest) build of the history
      */
-    CompositeBuildResultsIterable(final Run<?, ?> start) {
+    public CompositeBuildResultsIterable(final Run<?, ?> start) {
         this.start = start;
     }
 

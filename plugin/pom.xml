@@ -38,6 +38,7 @@
     <!-- Library Dependencies Versions -->
     <analysis-model-tests.version>14.21.0</analysis-model-tests.version>
     <pull-request-monitoring.version>335.v525cd64ec76b_</pull-request-monitoring.version>
+    <coverage-model.version>0.88.0</coverage-model.version>
 
     <eclipse-collections.version>9.2.0</eclipse-collections.version>
 
@@ -47,6 +48,7 @@
     <testcontainers.version>2.0.5</testcontainers.version>
 
     <!-- Jenkins Plug-in Dependencies Versions -->
+    <metrics-aggregation.version>2.247.vb_cc7a_3174fb_e</metrics-aggregation.version>
     <flexible-publish.version>0.17</flexible-publish.version>
     <form-element-path.version>1.12</form-element-path.version>
 
@@ -55,6 +57,23 @@
       --add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens
       java.base/java.util.concurrent=ALL-UNNAMED</argLine>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- Minimum version required by metrics-aggregation -->
+      <dependency>
+        <groupId>io.jenkins.plugins</groupId>
+        <artifactId>data-tables-api</artifactId>
+        <version>2.3.8-1673.vf661a_d2c895c</version>
+      </dependency>
+      <dependency>
+        <groupId>io.jenkins.plugins</groupId>
+        <artifactId>data-tables-api</artifactId>
+        <version>2.3.8-1673.vf661a_d2c895c</version>
+        <classifier>tests</classifier>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>
@@ -104,6 +123,12 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>mcp-server</artifactId>
+      <optional>true</optional>
+    </dependency>
+    <dependency>
+      <groupId>io.jenkins.plugins</groupId>
+      <artifactId>metrics-aggregation</artifactId>
+      <version>${metrics-aggregation.version}</version>
       <optional>true</optional>
     </dependency>
     <dependency>
@@ -248,6 +273,13 @@
           <artifactId>*</artifactId>
         </exclusion>
       </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>edu.hm.hafner</groupId>
+      <artifactId>coverage-model</artifactId>
+      <version>${coverage-model.version}</version>
+      <classifier>tests</classifier>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>io.jenkins</groupId>
