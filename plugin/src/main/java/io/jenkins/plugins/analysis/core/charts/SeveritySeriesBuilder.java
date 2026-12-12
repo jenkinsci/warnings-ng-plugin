@@ -1,7 +1,7 @@
 package io.jenkins.plugins.analysis.core.charts;
 
 import edu.hm.hafner.analysis.Severity;
-import edu.hm.hafner.echarts.SeriesBuilder;
+import edu.hm.hafner.echarts.line.SeriesBuilder;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 import java.util.HashMap;
 import java.util.Map;
@@ -13,10 +13,10 @@ import java.util.Map;
  */
 public class SeveritySeriesBuilder extends SeriesBuilder<AnalysisBuildResult> {
     @Override
-    protected Map<String, Integer> computeSeries(final AnalysisBuildResult current) {
-        Map<String, Integer> series = new HashMap<>();
+    protected Map<String, Double> computeSeries(final AnalysisBuildResult current) {
+        Map<String, Double> series = new HashMap<>();
         for (Severity severity : Severity.getPredefinedValues()) {
-            series.put(severity.getName(), current.getTotalSizeOf(severity));
+            series.put(severity.getName(), (double) current.getTotalSizeOf(severity));
         }
         return series;
     }

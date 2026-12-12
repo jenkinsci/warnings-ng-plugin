@@ -23,10 +23,10 @@ class NewVersusFixedSeriesBuilderTest {
         when(run.getFixedSize()).thenReturn(fixedSize);
 
         var builder = new NewVersusFixedSeriesBuilder();
-        Map<String, Integer> series = builder.computeSeries(run);
+        Map<String, Double> series = builder.computeSeries(run);
 
         assertThat(series).hasSize(2);
-        assertThat(series).containsEntry(NewVersusFixedSeriesBuilder.NEW, newSize);
-        assertThat(series).containsEntry(NewVersusFixedSeriesBuilder.FIXED, fixedSize);
+        assertThat(series).containsEntry(NewVersusFixedSeriesBuilder.NEW, (double) newSize);
+        assertThat(series).containsEntry(NewVersusFixedSeriesBuilder.FIXED, (double) fixedSize);
     }
 }

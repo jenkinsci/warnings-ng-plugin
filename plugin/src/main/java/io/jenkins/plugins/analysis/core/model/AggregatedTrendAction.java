@@ -1,7 +1,7 @@
 package io.jenkins.plugins.analysis.core.model;
 
 import edu.hm.hafner.echarts.ChartModelConfiguration;
-import edu.hm.hafner.echarts.LinesChartModel;
+import edu.hm.hafner.echarts.line.LinesChartModel;
 import hudson.model.Action;
 import hudson.model.Job;
 import hudson.model.Run;

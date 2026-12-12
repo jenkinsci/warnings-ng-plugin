@@ -85,8 +85,8 @@ class HealthSeriesBuilderTest {
             final List<Integer> expectedSeries) {
         var sut = new HealthSeriesBuilder(descriptor);
 
-        Map<String, Integer> series = sut.computeSeries(run);
-        List<Integer> values = new ArrayList<>();
+        Map<String, Double> series = sut.computeSeries(run);
+        List<Double> values = new ArrayList<>();
         if (expectedSeries.size() == 1) {
             values.add(series.get(HealthSeriesBuilder.TOTAL));
         } else {
@@ -95,7 +95,7 @@ class HealthSeriesBuilderTest {
             values.add(series.get(HealthSeriesBuilder.UNHEALTHY));
         }
 
-        expectedSeries.forEach(value -> assertThat(values).contains(value));
+        expectedSeries.forEach(value -> assertThat(values).contains(value.doubleValue()));
     }
 
     private static AnalysisResult createRunWithSize(final int totalSize) {

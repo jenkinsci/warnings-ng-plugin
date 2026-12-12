@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.core.charts;
 
-import edu.hm.hafner.echarts.SeriesBuilder;
+import edu.hm.hafner.echarts.line.SeriesBuilder;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 import io.jenkins.plugins.analysis.core.util.HealthDescriptor;
 import java.util.HashMap;
@@ -32,25 +32,25 @@ public class HealthSeriesBuilder extends SeriesBuilder<AnalysisBuildResult> {
     }
 
     @Override
-    protected Map<String, Integer> computeSeries(final AnalysisBuildResult current) {
-        Map<String, Integer> series = new HashMap<>();
+    protected Map<String, Double> computeSeries(final AnalysisBuildResult current) {
+        Map<String, Double> series = new HashMap<>();
         int remainder = current.getTotalSize();
 
         if (healthDescriptor.isEnabled()) {
-            series.put(HEALTHY, Math.min(remainder, healthDescriptor.getHealthy()));
+            series.put(HEALTHY, (double) Math.min(remainder, healthDescriptor.getHealthy()));
 
             int range = healthDescriptor.getUnhealthy() - healthDescriptor.getHealthy();
             remainder -= healthDescriptor.getHealthy();
             if (remainder > 0) {
-                series.put(BETWEEN, Math.min(remainder, range));
+                series.put(BETWEEN, (double) Math.min(remainder, range));
                 remainder -= range;
-                series.put(UNHEALTHY, Math.max(remainder, 0));
+                series.put(UNHEALTHY, (double) Math.max(remainder, 0));
             } else {
-                series.put(BETWEEN, 0);
-                series.put(UNHEALTHY, 0);
+                series.put(BETWEEN, 0.0);
+                series.put(UNHEALTHY, 0.0);
             }
         } else { // at least a graph should be shown if the health reporting has been disabled in the meantime
-            series.put(TOTAL, current.getTotalSize());
+            series.put(TOTAL, (double) current.getTotalSize());
         }
 
         return series;

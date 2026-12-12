@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.core.charts;
 
-import edu.hm.hafner.echarts.SeriesBuilder;
+import edu.hm.hafner.echarts.line.SeriesBuilder;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 import java.util.HashMap;
 import java.util.Map;
@@ -16,10 +16,10 @@ public class NewVersusFixedSeriesBuilder extends SeriesBuilder<AnalysisBuildResu
     static final String FIXED = "fixed";
 
     @Override
-    protected Map<String, Integer> computeSeries(final AnalysisBuildResult current) {
-        Map<String, Integer> series = new HashMap<>();
-        series.put(NEW, current.getNewSize());
-        series.put(FIXED, current.getFixedSize());
+    protected Map<String, Double> computeSeries(final AnalysisBuildResult current) {
+        Map<String, Double> series = new HashMap<>();
+        series.put(NEW, (double) current.getNewSize());
+        series.put(FIXED, (double) current.getFixedSize());
         return series;
     }
 }

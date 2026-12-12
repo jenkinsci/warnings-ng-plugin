@@ -8,8 +8,8 @@ import static org.mockito.Mockito.*;
 import edu.hm.hafner.echarts.Build;
 import edu.hm.hafner.echarts.BuildResult;
 import edu.hm.hafner.echarts.ChartModelConfiguration;
-import edu.hm.hafner.echarts.LineSeries;
 import edu.hm.hafner.echarts.Palette;
+import edu.hm.hafner.echarts.line.LineSeries;
 import io.jenkins.plugins.analysis.core.model.ToolNameRegistry;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 import java.util.ArrayList;
@@ -50,9 +50,9 @@ class ToolsTrendChartTest {
         assertThatJson(model).node("series").isArray().hasSize(2);
     }
 
-    private void verifySeries(final LineSeries high, final String toolId, final int... values) {
+    private void verifySeries(final LineSeries high, final String toolId, final double... values) {
         assertThatJson(high).node("name").isEqualTo(toolId);
-        for (int value : values) {
+        for (double value : values) {
             assertThatJson(high).node("data").isArray().hasSize(values.length).contains(value);
         }
     }
