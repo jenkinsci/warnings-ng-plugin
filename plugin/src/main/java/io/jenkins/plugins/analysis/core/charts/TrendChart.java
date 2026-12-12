@@ -2,7 +2,7 @@ package io.jenkins.plugins.analysis.core.charts;
 
 import edu.hm.hafner.echarts.BuildResult;
 import edu.hm.hafner.echarts.ChartModelConfiguration;
-import edu.hm.hafner.echarts.LinesChartModel;
+import edu.hm.hafner.echarts.line.LinesChartModel;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 
 /**

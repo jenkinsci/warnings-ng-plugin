@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.*;
 import edu.hm.hafner.analysis.Severity;
 import edu.hm.hafner.echarts.BuildResult;
 import edu.hm.hafner.echarts.ChartModelConfiguration;
-import edu.hm.hafner.echarts.LinesChartModel;
+import edu.hm.hafner.echarts.line.LinesChartModel;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 import io.jenkins.plugins.analysis.core.util.HealthDescriptor;
 import java.util.ArrayList;
@@ -63,7 +63,7 @@ class HealthTrendChartTest {
         return resultsCheckStyle;
     }
 
-    private void verifySeries(final LinesChartModel model, final int index, final int... numbers) {
+    private void verifySeries(final LinesChartModel model, final int index, final double... numbers) {
         for (int i = 0; i < numbers.length; i++) {
             assertThat(model.getSeries().get(index).getData().get(i)).isEqualTo(numbers[i]);
         }

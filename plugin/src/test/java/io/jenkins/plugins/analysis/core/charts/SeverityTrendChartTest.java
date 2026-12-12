@@ -9,7 +9,7 @@ import edu.hm.hafner.echarts.Build;
 import edu.hm.hafner.echarts.BuildResult;
 import edu.hm.hafner.echarts.ChartModelConfiguration;
 import edu.hm.hafner.echarts.ChartModelConfiguration.AxisType;
-import edu.hm.hafner.echarts.LineSeries;
+import edu.hm.hafner.echarts.line.LineSeries;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 import io.jenkins.plugins.analysis.core.util.LocalizedSeverity;
 import java.util.ArrayList;
@@ -149,9 +149,9 @@ class SeverityTrendChartTest {
         assertThatJson(model).node("buildNumbers").isArray().isEmpty();
     }
 
-    private void verifySeries(final LineSeries series, final Severity severity, final int... values) {
+    private void verifySeries(final LineSeries series, final Severity severity, final double... values) {
         assertThatJson(series).node("name").isEqualTo(LocalizedSeverity.getLocalizedString(severity));
-        for (int value : values) {
+        for (double value : values) {
             assertThatJson(series).node("data").isArray().hasSize(values.length).contains(value);
         }
     }

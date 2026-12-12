@@ -5,7 +5,7 @@ import static net.javacrumbs.jsonunit.assertj.JsonAssertions.*;
 
 import edu.hm.hafner.echarts.BuildResult;
 import edu.hm.hafner.echarts.ChartModelConfiguration;
-import edu.hm.hafner.echarts.LineSeries;
+import edu.hm.hafner.echarts.line.LineSeries;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 import io.jenkins.plugins.echarts.JenkinsPalette;
 import java.util.ArrayList;
@@ -45,10 +45,10 @@ class NewVersusFixedTrendChartTest {
             final LineSeries series,
             final JenkinsPalette normalColor,
             final String newVersusFixedSeriesBuilderName,
-            final int... values) {
+            final double... values) {
         assertThatJson(series).node("itemStyle").node("color").isEqualTo(normalColor.normal());
         assertThatJson(series).node("name").isEqualTo(newVersusFixedSeriesBuilderName);
-        for (int value : values) {
+        for (double value : values) {
             assertThatJson(series).node("data").isArray().hasSize(values.length).contains(value);
         }
     }

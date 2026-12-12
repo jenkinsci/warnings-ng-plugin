@@ -56,10 +56,10 @@ class SeveritySeriesBuilderTest {
                 .containsExactlyInAnyOrder(
                         ERROR.getName(), WARNING_HIGH.getName(), WARNING_NORMAL.getName(), WARNING_LOW.getName());
 
-        assertThat(dataSet.getSeries(WARNING_HIGH.getName())).containsExactly(1);
-        assertThat(dataSet.getSeries(WARNING_NORMAL.getName())).containsExactly(2);
-        assertThat(dataSet.getSeries(WARNING_LOW.getName())).containsExactly(3);
-        assertThat(dataSet.getSeries(ERROR.getName())).containsExactly(0);
+        assertThat(dataSet.getSeries(WARNING_HIGH.getName())).containsExactly(1.0);
+        assertThat(dataSet.getSeries(WARNING_NORMAL.getName())).containsExactly(2.0);
+        assertThat(dataSet.getSeries(WARNING_LOW.getName())).containsExactly(3.0);
+        assertThat(dataSet.getSeries(ERROR.getName())).containsExactly(0.0);
     }
 
     /**
@@ -88,9 +88,9 @@ class SeveritySeriesBuilderTest {
                 .containsExactlyInAnyOrder(
                         ERROR.getName(), WARNING_HIGH.getName(), WARNING_NORMAL.getName(), WARNING_LOW.getName());
 
-        assertThat(dataSet.getSeries(ERROR.getName())).containsExactly(2000, 3000, 4000);
-        assertThat(dataSet.getSeries(WARNING_HIGH.getName())).containsExactly(200, 300, 400);
-        assertThat(dataSet.getSeries(WARNING_NORMAL.getName())).containsExactly(20, 30, 40);
-        assertThat(dataSet.getSeries(WARNING_LOW.getName())).containsExactly(2, 3, 4);
+        assertThat(dataSet.getSeries(ERROR.getName())).containsExactly(2000.0, 3000.0, 4000.0);
+        assertThat(dataSet.getSeries(WARNING_HIGH.getName())).containsExactly(200.0, 300.0, 400.0);
+        assertThat(dataSet.getSeries(WARNING_NORMAL.getName())).containsExactly(20.0, 30.0, 40.0);
+        assertThat(dataSet.getSeries(WARNING_LOW.getName())).containsExactly(2.0, 3.0, 4.0);
     }
 }

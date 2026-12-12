@@ -3,11 +3,11 @@ package io.jenkins.plugins.analysis.core.charts;
 import edu.hm.hafner.analysis.Severity;
 import edu.hm.hafner.echarts.BuildResult;
 import edu.hm.hafner.echarts.ChartModelConfiguration;
-import edu.hm.hafner.echarts.LineSeries;
-import edu.hm.hafner.echarts.LineSeries.FilledMode;
-import edu.hm.hafner.echarts.LineSeries.StackedMode;
-import edu.hm.hafner.echarts.LinesChartModel;
-import edu.hm.hafner.echarts.LinesDataSet;
+import edu.hm.hafner.echarts.line.LineSeries;
+import edu.hm.hafner.echarts.line.LineSeries.FilledMode;
+import edu.hm.hafner.echarts.line.LineSeries.StackedMode;
+import edu.hm.hafner.echarts.line.LinesChartModel;
+import edu.hm.hafner.echarts.line.LinesDataSet;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 import io.jenkins.plugins.analysis.core.util.LocalizedSeverity;
 import java.util.List;
@@ -57,8 +57,8 @@ public class SeverityTrendChart implements TrendChart {
             if (!dataSet.getDataSetIds().contains(severity.getName())) {
                 continue;
             }
-            List<Integer> values = dataSet.getSeries(severity.getName());
-            if (values.stream().anyMatch(integer -> integer > 0)) {
+            List<Double> values = dataSet.getSeries(severity.getName());
+            if (values.stream().anyMatch(value -> value > 0)) {
                 var series = createSeries(severity);
                 series.addAll(values);
                 model.addSeries(series);
