@@ -32,7 +32,7 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           OSS_INDEX_TOKEN: ${{ secrets.OSS_INDEX_TOKEN }}
         run: |
-          ./mvnw -V --color always -ntp verify -Pci -Powasp
+          ./mvnw -V --color always -ntp verify -DskipTests -DskipITs -Pci -Powasp
           if [ "${PIPESTATUS[0]}" != "0" ]; then
              exit 1;
           fi
