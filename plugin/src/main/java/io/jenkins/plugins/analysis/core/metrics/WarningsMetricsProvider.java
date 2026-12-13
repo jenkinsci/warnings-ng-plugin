@@ -16,14 +16,17 @@ import io.jenkins.plugins.metrics.model.MetricsProvider;
 import io.jenkins.plugins.metrics.model.PathNormalizer;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import org.apache.commons.lang3.StringUtils;
 import org.jenkinsci.plugins.variant.OptionalExtension;
 
 /**
  * Provides the metrics of the warnings plugin: the number of warnings and errors of each file. The issues of all static
- * analysis results of a build are summed up.
+ * analysis results of a build are summed up. If the issues of a file report a package (e.g., the Java package of the
+ * file), then the file is part of a package node with this name.
  *
  * @author Ullrich Hafner
  */
@@ -60,8 +63,21 @@ public class WarningsMetricsProvider extends MetricsProvider {
                 .collect(Collectors.groupingBy(this::getRelativePath, TreeMap::new, Collectors.toList()));
 
         var root = new ModuleNode(getDisplayName());
-        issuesByFile.forEach((path, issues) -> root.addChild(createFile(path, issues)));
+        issuesByFile.forEach((path, issues) -> getPackageName(issues)
+                .map(root::findOrCreatePackageNode)
+                .map(Node.class::cast)
+                .orElse(root)
+                .addChild(createFile(path, issues)));
         return root;
+    }
+
+    // The parsers of some tools do not report a package, so the first issue with a package wins
+    private Optional<String> getPackageName(final List<Issue> issues) {
+        return issues.stream()
+                .map(Issue::getPackageName)
+                .filter(StringUtils::isNotBlank)
+                .filter(name -> !UNDEFINED.equals(name))
+                .findFirst();
     }
 
     private String getRelativePath(final Issue issue) {

@@ -9,6 +9,7 @@ import edu.hm.hafner.analysis.Report;
 import edu.hm.hafner.analysis.Severity;
 import edu.hm.hafner.coverage.FileNode;
 import edu.hm.hafner.coverage.Metric;
+import edu.hm.hafner.coverage.PackageNode;
 import edu.hm.hafner.coverage.Value;
 import edu.hm.hafner.util.FilteredLog;
 import hudson.model.Run;
@@ -92,11 +93,38 @@ class WarningsMetricsProviderTest {
                 .satisfies(file -> assertThat(file).hasRelativePath("/other/A.java"));
     }
 
+    @Test
+    void shouldAddFilesToTheirPackages() {
+        var report = new Report();
+        report.add(createIssue(WORKSPACE, PATH, Severity.WARNING_NORMAL, "-"));
+        report.add(createIssue(WORKSPACE, PATH, Severity.WARNING_NORMAL, "edu.hm.hafner"));
+        report.add(createIssue(WORKSPACE, PATH, Severity.WARNING_NORMAL, "other.package"));
+        report.add(createIssue(WORKSPACE, "B.java", Severity.WARNING_NORMAL, "-"));
+
+        var tree = new WarningsMetricsProvider().createTree(createRun(createAction(report)), createLog());
+
+        assertThat(tree.getAllFileNodes()).hasSize(2);
+        assertThat(tree.getAllFileNodes()).first().satisfies(file -> {
+            assertThat(file).hasName("B.java");
+            assertThat(file.getParent()).isSameAs(tree);
+        });
+        assertThat(tree.getAllFileNodes()).last().satisfies(file -> {
+            assertThat(file).hasRelativePath(PATH);
+            assertThat(file.getParent()).isInstanceOf(PackageNode.class).hasName("edu.hm.hafner");
+        });
+    }
+
     private Issue createIssue(final String path, final String fileName, final Severity severity) {
+        return createIssue(path, fileName, severity, "-");
+    }
+
+    private Issue createIssue(
+            final String path, final String fileName, final Severity severity, final String packageName) {
         try (var builder = new IssueBuilder()) {
             return builder.setPathName(path)
                     .setFileName(fileName)
                     .setSeverity(severity)
+                    .setPackageName(packageName)
                     .build();
         }
     }
