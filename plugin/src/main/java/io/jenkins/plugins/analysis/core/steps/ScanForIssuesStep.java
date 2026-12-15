@@ -334,7 +334,6 @@ public class ScanForIssuesStep extends Step {
                     sourceDirectories,
                     sourceCodeRetention,
                     getRun(),
-                    new FilePath(getRun().getRootDir()),
                     listener,
                     scm,
                     isBlameDisabled ? BlameMode.DISABLED : BlameMode.ENABLED,

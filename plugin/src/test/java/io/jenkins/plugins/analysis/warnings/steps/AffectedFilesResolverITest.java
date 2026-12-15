@@ -21,6 +21,7 @@ import io.jenkins.plugins.prism.PermittedSourceCodeDirectory;
 import io.jenkins.plugins.prism.PrismConfiguration;
 import io.jenkins.plugins.prism.SourceCodeDirectory;
 import io.jenkins.plugins.prism.SourceCodeRetention;
+import io.jenkins.plugins.prism.SourceStore;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -28,8 +29,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Set;
+import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,7 +48,7 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
     private static final String ECLIPSE_REPORT = FOLDER + "/eclipseOneAffectedAndThreeNotExistingFiles.txt";
     private static final String ECLIPSE_REPORT_ONE_AFFECTED_AFFECTED_FILE = FOLDER + "/eclipseOneAffectedFile.txt";
     private static final int ROW_NUMBER_ACTUAL_AFFECTED_FILE = 0;
-    private static final String COPY_FILES = "Copying affected files to Jenkins' build folder";
+    private static final String COPY_FILES = "source code files for 'warnings:";
     private static final String INITIAL_JAVA_REPORT = FOLDER + "/javalog-1.txt";
     private static final String MODIFIED_JAVA_REPORT = FOLDER + "/javalog-2.txt";
     private static final String INITIAL_JAVA_FINGERPRINT_SOURCE_FILE =
@@ -107,8 +109,7 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
     }
 
     private void makeAffectedFilesInBuildFolderUnreadable(final AnalysisResult result) {
-        makeFileUnreadable(AffectedFilesResolver.getZipFile(
-                result.getOwner(), getIssueWithSource(result).getFileName()));
+        getStoredFiles(result).forEach(this::makeFileUnreadable);
     }
 
     private Issue getIssueWithSource(final AnalysisResult result) {
@@ -119,40 +120,47 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
     }
 
     private void deleteAffectedFilesInBuildFolder(final AnalysisResult result) {
-        Set<String> files = result.getIssues().getFiles();
-        for (String fileName : files) {
-            Path file = AffectedFilesResolver.getZipFile(result.getOwner(), fileName);
+        for (Path file : getStoredFiles(result)) {
             try {
                 Files.delete(file);
-            } catch (IOException ignore) {
-                // ignore
+            } catch (IOException exception) {
+                throw new AssertionError(exception);
             }
         }
     }
 
-    /**
-     * Verifies that all copied affected files are found by the {@link AffectedFilesResolver#getFile(Run, String)}.
-     */
-    @Test
-    void shouldRetrieveAffectedFilesInBuildFolder() {
-        var project = createEclipseProject();
-        var result = scheduleBuildAndAssertStatus(project, Result.SUCCESS);
-
-        var issues = result.getIssues();
-        issues.forEach(issue -> assertThatFileExistsInBuildFolder(issue, project, result.getOwner()));
-    }
-
-    private void assertThatFileExistsInBuildFolder(
-            final Issue issue, final FreeStyleProject project, final Run<?, ?> owner) {
-        Path buildFolderCopy = AffectedFilesResolver.getFile(owner, issue.getFileName());
-        if (issue.getFileName().contains(SOURCE_AFFECTED_FILE)) {
-            assertThat(buildFolderCopy).exists();
-            assertThat(buildFolderCopy).hasSameTextualContentAs(getSourceInWorkspace(project));
+    private List<Path> getStoredFiles(final AnalysisResult result) {
+        var folder = result.getOwner().getRootDir().toPath().resolve(SourceStore.FOLDER);
+        try (var files = Files.list(folder)) {
+            var stored = files.filter(file -> file.toString().endsWith(".gz")).toList();
+            assertThat(stored).isNotEmpty();
+            return stored;
+        } catch (IOException exception) {
+            throw new AssertionError(exception);
         }
     }
 
-    private Path getSourceInWorkspace(final FreeStyleProject project) {
-        return Path.of(getSourceAbsolutePath(project));
+    /**
+     * Verifies that the copied affected file is part of the source store of the build.
+     *
+     * @throws IOException
+     *         if the files could not be read
+     */
+    @Test
+    void shouldRetrieveAffectedFilesInBuildFolder() throws IOException {
+        var project = createEclipseProject();
+        var result = scheduleBuildAndAssertStatus(project, Result.SUCCESS);
+
+        var issue = getIssueWithSource(result);
+        var store = SourceStore.of(result.getOwner());
+        var stored = store.find(issue.getFileName()).orElseThrow(NoSuchElementException::new);
+        assertThat(stored.getConsumers()).containsExactly("warnings:eclipse");
+        try (var reader = store.openReader(stored)) {
+            assertThat(IOUtils.toString(reader))
+                    .isEqualTo(Files.readString(Path.of(getSourceAbsolutePath(project)), StandardCharsets.UTF_8));
+        }
+        assertThat(AffectedFilesResolver.hasAffectedFile(result.getOwner(), issue))
+                .isTrue();
     }
 
     private String getSourceAbsolutePath(final FreeStyleProject project) {
@@ -175,8 +183,7 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
         var result = scheduleBuildAndAssertStatus(project, Result.SUCCESS);
 
         var consoleLog = getConsoleLog(result);
-        assertThat(consoleLog).contains("0 copied");
-        assertThat(consoleLog).contains("3 not-found", "1 with I/O error");
+        assertThat(consoleLog).contains("0 files transferred", "3 not found", "1 skipped");
     }
 
     /**
@@ -186,7 +193,7 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
     void shouldFindAffectedFilesWhereasThreeFilesAreNotFound() {
         var result = buildEclipseProject(ECLIPSE_REPORT, SOURCE_AFFECTED_FILE);
 
-        assertThat(getConsoleLog(result)).contains("1 copied", "3 not-found", "0 with I/O error");
+        assertThat(getConsoleLog(result)).contains("1 files transferred", "3 not found", "0 skipped");
     }
 
     /**
@@ -201,10 +208,10 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
         buildAndVerifyFilesResolving(
                 job,
                 ColumnLink.SHOULD_NOT_HAVE_LINK,
-                "0 copied",
-                "1 not in workspace",
-                "0 not-found",
-                "0 with I/O error");
+                "0 files transferred",
+                "0 not found",
+                "1 not permitted",
+                "0 skipped");
     }
 
     /**
@@ -225,10 +232,10 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
         buildAndVerifyFilesResolving(
                 job,
                 ColumnLink.SHOULD_NOT_HAVE_LINK,
-                "0 copied",
-                "1 not in workspace",
-                "0 not-found",
-                "0 with I/O error");
+                "0 files transferred",
+                "0 not found",
+                "1 not permitted",
+                "0 skipped");
 
         // Use source directories of old Warnings plugin configuration
         PrismConfiguration.getInstance()
@@ -236,7 +243,7 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
 
         // Second build: copying the affected file is permitted
         buildAndVerifyFilesResolving(
-                job, ColumnLink.SHOULD_HAVE_LINK, "1 copied", "0 not in workspace", "0 not-found", "0 with I/O error");
+                job, ColumnLink.SHOULD_HAVE_LINK, "1 files transferred", "0 not found", "0 not permitted", "0 skipped");
 
         PrismConfiguration.getInstance().setSourceDirectories(new ArrayList<>());
 
@@ -244,17 +251,17 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
         buildAndVerifyFilesResolving(
                 job,
                 ColumnLink.SHOULD_NOT_HAVE_LINK,
-                "0 copied",
-                "1 not in workspace",
-                "0 not-found",
-                "0 with I/O error");
+                "0 files transferred",
+                "0 not found",
+                "1 not permitted",
+                "0 skipped");
 
         PrismConfiguration.getInstance()
                 .setSourceDirectories(Collections.singletonList(new PermittedSourceCodeDirectory(buildsFolder)));
 
         // Fourth build: copying the affected file is permitted again
         buildAndVerifyFilesResolving(
-                job, ColumnLink.SHOULD_HAVE_LINK, "1 copied", "0 not in workspace", "0 not-found", "0 with I/O error");
+                job, ColumnLink.SHOULD_HAVE_LINK, "1 files transferred", "0 not found", "0 not permitted", "0 skipped");
     }
 
     @Test
@@ -271,12 +278,12 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
                 .setSourceDirectories(Collections.singletonList(new PermittedSourceCodeDirectory(buildsFolder)));
 
         Run<?, ?> first = buildAndVerifyFilesResolving(
-                job, ColumnLink.SHOULD_HAVE_LINK, "1 copied", "0 not in workspace", "0 not-found", "0 with I/O error");
+                job, ColumnLink.SHOULD_HAVE_LINK, "1 files transferred", "0 not found", "0 not permitted", "0 skipped");
         Run<?, ?> second = buildAndVerifyFilesResolving(
-                job, ColumnLink.SHOULD_HAVE_LINK, "1 copied", "0 not in workspace", "0 not-found", "0 with I/O error");
+                job, ColumnLink.SHOULD_HAVE_LINK, "1 files transferred", "0 not found", "0 not permitted", "0 skipped");
 
         verifyResolving(ColumnLink.SHOULD_NOT_HAVE_LINK, getAnalysisResult(first));
-        assertThat(getConsoleLog(second)).contains("Deleting source code files of build #1");
+        assertThat(getConsoleLog(second)).contains("Deleted 1 source code files of build #1");
     }
 
     private Run<?, ?> buildAndVerifyFilesResolving(
@@ -329,7 +336,7 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
     void shouldFindOneAffectedFile() {
         var result = buildEclipseProject(ECLIPSE_REPORT_ONE_AFFECTED_AFFECTED_FILE, SOURCE_AFFECTED_FILE);
 
-        assertThat(getConsoleLog(result)).contains(COPY_FILES, "1 copied", "0 not-found", "0 with I/O error");
+        assertThat(getConsoleLog(result)).contains(COPY_FILES, "1 files transferred", "0 not found", "0 skipped");
     }
 
     @Test
@@ -341,7 +348,11 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
 
         var result = scheduleBuildAndAssertStatus(project, Result.SUCCESS);
 
-        assertThat(getConsoleLog(result)).doesNotContain(COPY_FILES, " copied", " not-found", " with I/O error");
+        assertThat(getConsoleLog(result))
+                .contains("Skipping the storage of source code files (retention is NEVER)")
+                .doesNotContain(COPY_FILES, " files transferred");
+        assertThat(result.getOwner().getRootDir().toPath().resolve(SourceStore.FOLDER))
+                .doesNotExist();
     }
 
     @Test
