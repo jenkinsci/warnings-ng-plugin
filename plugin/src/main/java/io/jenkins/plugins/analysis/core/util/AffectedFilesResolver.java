@@ -48,9 +48,24 @@ public class AffectedFilesResolver {
      * @return the file
      */
     public static boolean hasAffectedFile(final Run<?, ?> run, final Issue issue) {
-        return SourceStore.of(run).find(issue.getFileName()).isPresent()
+        return SourceStore.of(run).find(getStoreName(issue)).isPresent()
                 || canAccess(getFile(run, issue.getFileName()))
                 || canAccess(getZipFile(run, issue.getFileName()));
+    }
+
+    /**
+     * Returns the name that is used to collect and find the affected file of an issue in the {@link SourceStore}: the
+     * absolute path that has been resolved in the workspace or in the source directories during the post-processing.
+     * So files with the same name in different source directories are not mixed up. If the path could not be
+     * resolved, then the file name of the issue is returned.
+     *
+     * @param issue
+     *         the issue
+     *
+     * @return the name of the affected file in the store
+     */
+    static String getStoreName(final Issue issue) {
+        return issue.getAbsolutePath();
     }
 
     private static boolean canAccess(final Path file) {
@@ -64,8 +79,8 @@ public class AffectedFilesResolver {
      *
      * @param build
      *         the build
-     * @param fileName
-     *         the file name of the file to read
+     * @param issue
+     *         the issue in the file to read
      * @param sourceEncoding
      *         the encoding of the files of older builds
      *
@@ -74,14 +89,14 @@ public class AffectedFilesResolver {
      *         if the file could not be found
      */
     @MustBeClosed
-    static Reader openReader(final Run<?, ?> build, final String fileName, final Charset sourceEncoding)
+    static Reader openReader(final Run<?, ?> build, final Issue issue, final Charset sourceEncoding)
             throws IOException {
         var store = SourceStore.of(build);
-        var sourceFile = store.find(fileName);
+        var sourceFile = store.find(getStoreName(issue));
         if (sourceFile.isPresent()) {
             return store.openReader(sourceFile.get());
         }
-        return new InputStreamReader(asStream(build, fileName), sourceEncoding);
+        return new InputStreamReader(asStream(build, issue.getFileName()), sourceEncoding);
     }
 
     private static InputStream asStream(final Run<?, ?> build, final String fileName) throws IOException {
@@ -195,8 +210,10 @@ public class AffectedFilesResolver {
             final SourceCodeRetention sourceCodeRetention)
             throws InterruptedException {
         var log = new FilteredLog("Errors while storing the affected files:");
-        var fileNames = report.getFiles().stream()
-                .filter(fileName -> !ConsoleLogHandler.isInConsoleLog(fileName))
+        var fileNames = report.stream()
+                .filter(issue -> !ConsoleLogHandler.isInConsoleLog(issue.getFileName()))
+                .map(AffectedFilesResolver::getStoreName)
+                .distinct()
                 .toList();
         var options = new CollectOptions.Builder(CONSUMER, report.getId())
                 .withSourceCodeEncoding(sourceCodeEncoding)

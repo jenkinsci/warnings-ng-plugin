@@ -234,7 +234,7 @@ public class SourceModel implements ModelObject {
         if (isConsoleLog()) {
             return renderConsoleLog(markers);
         }
-        try (var affectedFile = buildFolder.readFile(sourceBuild, getFileName(), sourceEncoding)) {
+        try (var affectedFile = buildFolder.readFile(sourceBuild, selectedIssue, sourceEncoding)) {
             return render(affectedFile, markers);
         } catch (IOException exception) {
             try (var fallback = new StringReader("%s%n%s"

@@ -38,8 +38,8 @@ public class BuildFolderFacade implements Serializable {
      *
      * @param build
      *         the build to read the files from
-     * @param fileName
-     *         the file to read
+     * @param issue
+     *         the issue in the file to read
      * @param sourceEncoding
      *         the encoding to use when reading the file
      *
@@ -48,9 +48,8 @@ public class BuildFolderFacade implements Serializable {
      *         if the file could not be read
      */
     @MustBeClosed
-    public Reader readFile(final Run<?, ?> build, final String fileName, final Charset sourceEncoding)
-            throws IOException {
-        return AffectedFilesResolver.openReader(build, fileName, sourceEncoding);
+    public Reader readFile(final Run<?, ?> build, final Issue issue, final Charset sourceEncoding) throws IOException {
+        return AffectedFilesResolver.openReader(build, issue, sourceEncoding);
     }
 
     /**

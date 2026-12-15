@@ -13,6 +13,7 @@ import io.jenkins.plugins.analysis.core.model.ResultAction;
 import io.jenkins.plugins.analysis.core.steps.IssuesRecorder;
 import io.jenkins.plugins.analysis.core.testutil.IntegrationTestWithJenkinsPerSuite;
 import io.jenkins.plugins.analysis.core.util.AffectedFilesResolver;
+import io.jenkins.plugins.analysis.core.util.BuildFolderFacade;
 import io.jenkins.plugins.analysis.warnings.Eclipse;
 import io.jenkins.plugins.analysis.warnings.Gcc4;
 import io.jenkins.plugins.analysis.warnings.Java;
@@ -319,6 +320,43 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
     private IssuesRow getIssuesModel(final AnalysisResult result, final int rowNumber) {
         var issuesDetail = result.getOwner().getAction(ResultAction.class).getTarget();
         return (IssuesRow) issuesDetail.getTableModel("issues").getRows().get(rowNumber);
+    }
+
+    /**
+     * Verifies that the affected file is stored and shown using the path that has been resolved in the source
+     * directories, even if the workspace contains a file with the same name.
+     *
+     * @throws IOException
+     *         if the files could not be read
+     */
+    @Test
+    void shouldUseResolvedPathIfFileNamesCollide() throws IOException {
+        var job = createFreeStyleProject();
+        createFilesWithSameName(job);
+        var recorder = enableWarnings(job, createTool(new Gcc4(), "**/gcc.log"));
+        recorder.setSourceDirectories(List.of(new SourceCodeDirectory("Folder")));
+
+        var result = scheduleBuildAndAssertStatus(job, Result.SUCCESS);
+
+        assertThat(result.getIssues()).hasSize(1);
+        var issue = result.getIssues().get(0);
+        assertThat(issue.getAbsolutePath()).endsWith("Folder/Test.java");
+        try (var reader = new BuildFolderFacade().readFile(result.getOwner(), issue, StandardCharsets.UTF_8)) {
+            assertThat(IOUtils.toString(reader)).isEqualTo("// folder\n");
+        }
+    }
+
+    private void createFilesWithSameName(final FreeStyleProject job) {
+        try {
+            var workspace = getWorkspace(job);
+            workspace.child("Test.java").write("// root\n", StandardCharsets.UTF_8.name());
+            workspace.child("Folder/Test.java").write("// folder\n", StandardCharsets.UTF_8.name());
+            workspace
+                    .child("gcc.log")
+                    .write("Test.java:1: warning: foo defined but not used\n", StandardCharsets.UTF_8.name());
+        } catch (IOException | InterruptedException exception) {
+            throw new AssertionError(exception);
+        }
     }
 
     private void prepareGccLog(final FreeStyleProject job) {
