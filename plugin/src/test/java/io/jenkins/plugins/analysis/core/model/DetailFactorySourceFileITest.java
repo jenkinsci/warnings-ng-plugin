@@ -43,7 +43,7 @@ class DetailFactorySourceFileITest extends IntegrationTestWithJenkinsPerSuite {
     @Test
     void shouldShowExceptionMessageIfAffectedFileIsNotReadable() throws IOException {
         BuildFolderFacade buildFolder = mock(BuildFolderFacade.class);
-        when(buildFolder.readFile(any(), anyString(), any())).thenThrow(new IOException("file error"));
+        when(buildFolder.readFile(any(), any(), any())).thenThrow(new IOException("file error"));
 
         var details = createDetails(buildFolder, "a-file");
 
@@ -59,7 +59,7 @@ class DetailFactorySourceFileITest extends IntegrationTestWithJenkinsPerSuite {
     @Test
     void shouldReturnSourceDetailWhenCalledWithSourceLinkAndIssueNotInConsoleLog() throws IOException {
         BuildFolderFacade buildFolder = mock(BuildFolderFacade.class);
-        when(buildFolder.readFile(any(), anyString(), any())).thenReturn(new StringReader(AFFECTED_FILE_CONTENT));
+        when(buildFolder.readFile(any(), any(), any())).thenReturn(new StringReader(AFFECTED_FILE_CONTENT));
 
         var details = createDetails(buildFolder, "a-file");
 
@@ -75,7 +75,7 @@ class DetailFactorySourceFileITest extends IntegrationTestWithJenkinsPerSuite {
     @Test
     void shouldShowSeverityAndBadgesOfIssue() throws IOException {
         BuildFolderFacade buildFolder = mock(BuildFolderFacade.class);
-        when(buildFolder.readFile(any(), anyString(), any())).thenReturn(new StringReader(AFFECTED_FILE_CONTENT));
+        when(buildFolder.readFile(any(), any(), any())).thenReturn(new StringReader(AFFECTED_FILE_CONTENT));
 
         try (var issueBuilder = new IssueBuilder()) {
             var issue = issueBuilder

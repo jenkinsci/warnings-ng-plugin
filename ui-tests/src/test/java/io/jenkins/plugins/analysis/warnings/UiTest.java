@@ -182,7 +182,7 @@ abstract class UiTest extends AbstractJUnitTest {
                 .hasInfoMessages(
                         "-> found 1 file",
                         "-> found 20 issues (skipped 0 duplicates)",
-                        "-> 1 copied, 0 not in workspace, 0 not-found, 0 with I/O error",
+                        "-> 1 files transferred, 0 already stored, 0 not found, 0 not permitted, 0 skipped",
                         "Issues delta (vs. reference build): outstanding: 0, new: 20, fixed: 0");
     }
 
