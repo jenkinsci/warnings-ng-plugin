@@ -219,11 +219,9 @@ public class AffectedFilesResolver {
                 .withSourceCodeEncoding(sourceCodeEncoding)
                 .withSourceDirectories(sourceDirectories)
                 .withRetention(sourceCodeRetention)
+                .withLegacyFolder(AFFECTED_FILES_FOLDER_NAME) // the folder of older builds
                 .build();
         SourceStore.of(run).collect(run, workspace, fileNames, options, log);
-
-        // the files of older builds are stored in a folder of the warnings plugin
-        sourceCodeRetention.cleanup(run, AFFECTED_FILES_FOLDER_NAME, log);
 
         report.mergeLogMessages(log);
     }

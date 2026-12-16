@@ -266,7 +266,7 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
     }
 
     @Test
-    void shouldDeleteSourceCodeFilesOfPreviousBuilds() {
+    void shouldDeleteSourceCodeFilesOfPreviousBuilds() throws IOException {
         var job = createFreeStyleProject();
         prepareGccLog(job);
 
@@ -280,11 +280,17 @@ class AffectedFilesResolverITest extends IntegrationTestWithJenkinsPerSuite {
 
         Run<?, ?> first = buildAndVerifyFilesResolving(
                 job, ColumnLink.SHOULD_HAVE_LINK, "1 files transferred", "0 not found", "0 not permitted", "0 skipped");
+        var legacyFolder = first.getRootDir().toPath().resolve(AffectedFilesResolver.AFFECTED_FILES_FOLDER_NAME);
+        Files.createDirectories(legacyFolder);
+        Files.writeString(legacyFolder.resolve("config.xml.zip"), "zipped"); // the folder of older plugin versions
+
         Run<?, ?> second = buildAndVerifyFilesResolving(
                 job, ColumnLink.SHOULD_HAVE_LINK, "1 files transferred", "0 not found", "0 not permitted", "0 skipped");
 
         verifyResolving(ColumnLink.SHOULD_NOT_HAVE_LINK, getAnalysisResult(first));
-        assertThat(getConsoleLog(second)).contains("Deleted 1 source code files of build #1");
+        assertThat(getConsoleLog(second))
+                .contains("Deleted 1 source code files of build #1", "Deleting source code files of build #1");
+        assertThat(legacyFolder).doesNotExist();
     }
 
     private Run<?, ?> buildAndVerifyFilesResolving(
