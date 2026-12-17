@@ -23,7 +23,7 @@ THE SOFTWARE.
 -->
 
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout" xmlns:st="jelly:stapler" xmlns:wng="/warnings">
+<j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout" xmlns:st="jelly:stapler" xmlns:wng="/warnings" xmlns:c="/charts">
     <st:adjunct includes="io.jenkins.plugins.analysis.core.model.RunTab.styles"/>
 
     <l:card title="${it.displayName}" expandable="${it.urlName}">
@@ -131,4 +131,9 @@ THE SOFTWARE.
             </div>
         </div>
     </l:card>
+
+    <!-- The summary fills the card, so the trend gets a card of its own -->
+    <j:set var="trend" value="${it.trend}" />
+    <c:trend-card title="${%trend.title}" it="${trend.cardChart}" expandable="${it.urlName}/${trend.urlName}"
+                  job="${it.object.parent}" urlName="${it.urlName}" />
 </j:jelly>

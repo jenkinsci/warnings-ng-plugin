@@ -1,7 +1,10 @@
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:c="/charts" xmlns:st="jelly:stapler">
+<j:jelly xmlns:j="jelly:core" xmlns:c="/charts" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
+  <!-- With the new job and build pages, a card next to the Warnings card on the build page shows the trend -->
+  <l:userExperimentalFlag var="newJobPage" flagClassName="jenkins.model.experimentalflags.NewJobPageUserExperimentalFlag" />
+  <l:userExperimentalFlag var="newBuildPage" flagClassName="jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag"/>
 
-  <j:if test="${!from.trendEmpty}">
+  <j:if test="${!(newJobPage and newBuildPage) and !from.trendEmpty}">
 
     <st:adjunct includes="io.jenkins.plugins.analysis.warnings.charts"/>
 

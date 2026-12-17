@@ -16,6 +16,7 @@ import io.jenkins.plugins.analysis.core.charts.ToolsTrendChart;
 import io.jenkins.plugins.analysis.core.charts.TrendChart;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 import io.jenkins.plugins.analysis.core.util.HealthDescriptor;
+import io.jenkins.plugins.echarts.BuildTrendChart;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -183,6 +184,19 @@ public class TrendModel implements ModelObject {
      */
     public List<ChartType> getChartTypes() {
         return List.of(ChartType.values());
+    }
+
+    /**
+     * Returns the trend chart that is shown in the card of the Warnings tab on the build page: the default chart of
+     * the first source, ending with this run. The chart is visible if the first source has results of at least two
+     * builds.
+     *
+     * @return the trend chart of the card
+     */
+    public BuildTrendChart getCardChart() {
+        var source = sources.get(0);
+        return new BuildTrendChart(
+                () -> BuildTrendChart.hasAtLeastTwoResults(source.history.get()), this::createTrendChart);
     }
 
     /**
