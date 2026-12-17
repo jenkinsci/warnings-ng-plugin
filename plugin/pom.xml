@@ -95,6 +95,8 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>echarts-api</artifactId>
+      <!-- TODO release of jenkinsci/echarts-api-plugin with BuildTrendChart and c:card-trend-chart -->
+      <version>6.1.0-trendcard-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
