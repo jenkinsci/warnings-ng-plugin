@@ -56,13 +56,16 @@ public class FileNameFilter implements Predicate<Issue> {
     public boolean test(final Issue issue) {
         var fileName = normalize(issue.getFileName());
 
-        // Linear search over the allowed files: for extremely large lists, looking up all segment
-        // boundary suffixes of the file name in the set would scale better.
-        return allowedFiles.stream().anyMatch(allowed -> matches(fileName, allowed));
-    }
-
-    private static boolean matches(final String fileName, final String allowed) {
-        return fileName.equals(allowed) || fileName.endsWith("/" + allowed);
+        if (allowedFiles.contains(fileName)) {
+            return true;
+        }
+        // Check only complete path segments, regardless of the number of changed files.
+        for (int slash = fileName.indexOf('/'); slash >= 0; slash = fileName.indexOf('/', slash + 1)) {
+            if (allowedFiles.contains(fileName.substring(slash + 1))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
