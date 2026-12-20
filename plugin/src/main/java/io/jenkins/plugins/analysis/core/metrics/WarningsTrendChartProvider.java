@@ -20,7 +20,8 @@ import org.jenkinsci.plugins.variant.OptionalExtension;
  * Provides the trend charts of the warnings plugin. If a build has the results of several static analysis tools, there
  * is a chart with the warnings of all tools by severity. For each tool, there is a small chart with its warnings by
  * severity and a chart with the new and fixed warnings. Only one small chart is shown by default: the chart of all
- * tools, or the chart of the tool if there is only one tool. The other charts can be added by the user.
+ * tools, or the chart of the tool if there is only one tool. The other charts can be added by the user. All charts link
+ * to the warnings tab of the build.
  *
  * @author Ullrich Hafner
  */
@@ -55,7 +56,7 @@ public class WarningsTrendChartProvider extends TrendChartProvider {
         for (ResultAction action : actions) {
             var history = createHistory(run, action);
             var name = getToolName(action);
-            var url = Optional.ofNullable(action.getUrlName()).orElse(action.getId());
+            var url = getRunTabUrl(run).orElseGet(() -> getActionUrl(action));
             var severities = new TrendChartDefinition(
                             action.getId(),
                             name,
@@ -74,6 +75,11 @@ public class WarningsTrendChartProvider extends TrendChartProvider {
                     .hiddenByDefault());
         }
         return charts;
+    }
+
+    // fallback if there is no warnings tab: the details of the tool (the old UI)
+    private String getActionUrl(final ResultAction action) {
+        return Optional.ofNullable(action.getUrlName()).orElse(action.getId());
     }
 
     // the warnings tab shows the results of all tools, it is a transient action of the run

@@ -39,10 +39,10 @@ class WarningsTrendChartProviderTest {
         assertThat(charts.get(0).getDisplayName()).isEqualTo("SpotBugs");
         assertThat(charts.get(0).getDefaultSize()).isEqualTo(TileSize.SMALL);
         assertThat(charts.get(0).isVisibleByDefault()).isTrue();
-        assertThat(charts.get(0).getUrl()).contains("spotbugs");
+        assertThat(charts.get(0).getUrl()).contains("warnings");
         assertThat(charts.get(1).getDisplayName()).isEqualTo(Messages.Warnings_newVersusFixed("SpotBugs"));
         assertThat(charts.get(1).isVisibleByDefault()).isFalse();
-        assertThat(charts.get(1).getUrl()).contains("spotbugs");
+        assertThat(charts.get(1).getUrl()).contains("warnings");
     }
 
     @Test
@@ -71,11 +71,11 @@ class WarningsTrendChartProviderTest {
 
         var charts = new WarningsTrendChartProvider().createCharts(run);
 
-        assertThat(charts.get(0).getUrl()).contains("analysis");
+        assertThat(charts).allSatisfy(chart -> assertThat(chart.getUrl()).contains("analysis"));
     }
 
     @Test
-    void shouldHaveNoLinkWithoutWarningsTab() {
+    void shouldLinkToToolsWithoutWarningsTab() {
         var actions = List.of(createAction("spotbugs", "SpotBugs"), createAction("pmd", "PMD"));
         Run<?, ?> run = mock(Run.class);
         when(run.getActions(ResultAction.class)).thenReturn(actions);
@@ -83,6 +83,9 @@ class WarningsTrendChartProviderTest {
         var charts = new WarningsTrendChartProvider().createCharts(run);
 
         assertThat(charts.get(0).getUrl()).isEmpty();
+        assertThat(charts.get(1).getUrl()).contains("spotbugs");
+        assertThat(charts.get(2).getUrl()).contains("spotbugs");
+        assertThat(charts.get(3).getUrl()).contains("pmd");
     }
 
     private Run<?, ?> createRun(final ResultAction... actions) {
