@@ -61,9 +61,11 @@ public class BuildResultNavigator {
         }
 
         var path = viewUrl.split("[?#]", 2)[0];
-        var result = Pattern.compile("/([^/]+)(?=/" + Pattern.quote(resultId) + "(?:/|$))")
+        // A Jenkins context path can itself contain a permalink followed by the result ID.
+        var result = Pattern.compile(
+                        Pattern.quote(SLASH + job.getUrl()) + "([^/]+)/" + Pattern.quote(resultId) + "(?:/|$)")
                 .matcher(path);
-        while (result.find()) {
+        if (result.find()) {
             var build = result.group(1);
             if (build.equals(String.valueOf(currentBuild.getNumber()))
                     || job.getPermalinks().get(build) != null) {

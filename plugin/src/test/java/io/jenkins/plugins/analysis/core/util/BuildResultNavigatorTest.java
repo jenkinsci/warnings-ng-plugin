@@ -40,21 +40,39 @@ class BuildResultNavigatorTest {
     }
 
     @Test
+    void shouldPreserveContextPathThatLooksLikeABuildResult() {
+        var navigator = new BuildResultNavigator();
+        var job = "https://ci.example.org/lastBuild/spotbugs/job/team/job/project/";
+
+        assertThat(navigator.getSameUrlForOtherBuild(
+                        createBuild("job/team/job/project/"), job + "30/spotbugs", "spotbugs", "111"))
+                .contains(job + "111/spotbugs");
+    }
+
+    @Test
     void shouldNavigateFromBuildPermalinks() {
         var navigator = new BuildResultNavigator();
         var job = "https://ci.example.org/jenkins/job/team/job/project/";
 
         assertThat(navigator.getSameUrlForOtherBuild(
-                        createBuild(), job + "lastSuccessfulBuild/spotbugs/details?tab=all", "spotbugs", "111"))
+                        createBuild("job/team/job/project/"),
+                        job + "lastSuccessfulBuild/spotbugs/details?tab=all",
+                        "spotbugs",
+                        "111"))
                 .contains(job + "111/spotbugs");
-        assertThat(navigator.getSameUrlForOtherBuild(createBuild(), job + "lastBuild/spotbugs/", "spotbugs", "111"))
+        assertThat(navigator.getSameUrlForOtherBuild(
+                        createBuild("job/team/job/project/"), job + "lastBuild/spotbugs/", "spotbugs", "111"))
                 .contains(job + "111/spotbugs");
     }
 
     @Test
     void shouldIgnoreUnrelatedPaths() {
         var navigator = new BuildResultNavigator();
-        var job = "https://ci.example.org/job/project/";
+        var job = "https://ci.example.org/job/pipeline-analysis-model/";
+
+        assertThat(navigator.getSameUrlForOtherBuild(
+                        createBuild(), "https://ci.example.org/job/other/30/spotbugs", "spotbugs", "111"))
+                .isEmpty();
 
         assertThat(navigator.getSameUrlForOtherBuild(createBuild(), job + "30/spotbugs-extra", "spotbugs", "111"))
                 .isEmpty();
@@ -102,7 +120,12 @@ class BuildResultNavigatorTest {
     }
 
     private FreeStyleBuild createBuild() {
+        return createBuild("job/pipeline-analysis-model/");
+    }
+
+    private FreeStyleBuild createBuild(final String jobUrl) {
         FreeStyleProject job = mock(FreeStyleProject.class);
+        when(job.getUrl()).thenReturn(jobUrl);
         when(job.getBuildByNumber(111)).thenReturn(mock(FreeStyleBuild.class));
         var links = new PermalinkList();
         for (String id : new String[] {"lastBuild", "lastSuccessfulBuild"}) {
