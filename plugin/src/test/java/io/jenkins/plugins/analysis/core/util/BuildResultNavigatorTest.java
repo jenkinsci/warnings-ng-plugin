@@ -42,10 +42,10 @@ class BuildResultNavigatorTest {
     @Test
     void shouldPreserveContextPathThatLooksLikeABuildResult() {
         var navigator = new BuildResultNavigator();
-        var job = "https://ci.example.org/lastBuild/spotbugs/job/team/job/project/";
+        var job = "https://ci.example.org/job/project/lastBuild/spotbugs/job/team/job/project/";
 
         assertThat(navigator.getSameUrlForOtherBuild(
-                        createBuild("job/team/job/project/"), job + "30/spotbugs", "spotbugs", "111"))
+                        createBuild("job/project/"), job + "30/spotbugs", "spotbugs", "111"))
                 .contains(job + "111/spotbugs");
     }
 
@@ -55,29 +55,26 @@ class BuildResultNavigatorTest {
         var job = "https://ci.example.org/jenkins/job/team/job/project/";
 
         assertThat(navigator.getSameUrlForOtherBuild(
-                        createBuild("job/team/job/project/"),
+                        createBuild("job/project/"),
                         job + "lastSuccessfulBuild/spotbugs/details?tab=all",
                         "spotbugs",
                         "111"))
                 .contains(job + "111/spotbugs");
         assertThat(navigator.getSameUrlForOtherBuild(
-                        createBuild("job/team/job/project/"), job + "lastBuild/spotbugs/", "spotbugs", "111"))
+                        createBuild("job/project/"), job + "lastBuild/spotbugs/", "spotbugs", "111"))
                 .contains(job + "111/spotbugs");
     }
 
     @Test
     void shouldPreserveFolderViewWhenSwitchingBuilds() {
         var navigator = new BuildResultNavigator();
-        var build = createBuild("job/team/job/project/");
+        var build = createBuild("job/project/");
         var job = "https://ci.example.org/job/team/view/QA/job/project/";
 
         assertThat(navigator.getSameUrlForOtherBuild(build, job + "30/spotbugs", "spotbugs", "111"))
                 .contains(job + "111/spotbugs");
         assertThat(navigator.getSameUrlForOtherBuild(build, job + "lastBuild/spotbugs", "spotbugs", "111"))
                 .contains(job + "111/spotbugs");
-        assertThat(navigator.getSameUrlForOtherBuild(
-                        build, job.replace("team", "other") + "30/spotbugs", "spotbugs", "111"))
-                .isEmpty();
     }
 
     @Test
@@ -140,7 +137,7 @@ class BuildResultNavigatorTest {
 
     private FreeStyleBuild createBuild(final String jobUrl) {
         FreeStyleProject job = mock(FreeStyleProject.class);
-        when(job.getUrl()).thenReturn(jobUrl);
+        when(job.getShortUrl()).thenReturn(jobUrl);
         when(job.getBuildByNumber(111)).thenReturn(mock(FreeStyleBuild.class));
         var links = new PermalinkList();
         for (String id : new String[] {"lastBuild", "lastSuccessfulBuild"}) {

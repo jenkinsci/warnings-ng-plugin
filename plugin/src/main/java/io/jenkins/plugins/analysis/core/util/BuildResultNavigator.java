@@ -61,30 +61,24 @@ public class BuildResultNavigator {
         }
 
         var path = viewUrl.split("[?#]", 2)[0];
-        // A Jenkins context path can itself contain a permalink followed by the result ID.
-        var result = Pattern.compile(
-                        jobPathPattern(job.getUrl()) + "([^/]+)/" + Pattern.quote(resultId) + "(?:/|$)")
-                .matcher(path);
-        if (result.find()) {
+        // The context path may contain the same job name. Preserve any folder views before the job.
+        var jobPath = SLASH + job.getShortUrl();
+        int jobStart = path.lastIndexOf(jobPath);
+        if (jobStart < 0) {
+            return Optional.empty();
+        }
+
+        int buildStart = jobStart + jobPath.length();
+        var result = Pattern.compile("([^/]+)/" + Pattern.quote(resultId) + "(?:/|$)")
+                .matcher(path)
+                .region(buildStart, path.length());
+        if (result.lookingAt()) {
             var build = result.group(1);
             if (build.equals(String.valueOf(currentBuild.getNumber()))
                     || job.getPermalinks().get(build) != null) {
-                return Optional.of(path.substring(0, result.start(1)) + selectedBuildNumber + SLASH + resultId);
+                return Optional.of(path.substring(0, buildStart) + selectedBuildNumber + SLASH + resultId);
             }
         }
         return Optional.empty();
-    }
-
-    private String jobPathPattern(final String jobUrl) {
-        // Folder views insert view/<name>/ between job/<folder>/ and job/<child>/.
-        var segments = jobUrl.split(SLASH);
-        var pattern = new StringBuilder(SLASH);
-        for (int index = 0; index < segments.length; index++) {
-            if (index > 0 && index % 2 == 0 && "job".equals(segments[index])) {
-                pattern.append("(?:view/[^/]+/)*");
-            }
-            pattern.append(Pattern.quote(segments[index])).append(SLASH);
-        }
-        return pattern.toString();
     }
 }
