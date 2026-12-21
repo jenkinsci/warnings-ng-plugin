@@ -66,6 +66,21 @@ class BuildResultNavigatorTest {
     }
 
     @Test
+    void shouldPreserveFolderViewWhenSwitchingBuilds() {
+        var navigator = new BuildResultNavigator();
+        var build = createBuild("job/team/job/project/");
+        var job = "https://ci.example.org/job/team/view/QA/job/project/";
+
+        assertThat(navigator.getSameUrlForOtherBuild(build, job + "30/spotbugs", "spotbugs", "111"))
+                .contains(job + "111/spotbugs");
+        assertThat(navigator.getSameUrlForOtherBuild(build, job + "lastBuild/spotbugs", "spotbugs", "111"))
+                .contains(job + "111/spotbugs");
+        assertThat(navigator.getSameUrlForOtherBuild(
+                        build, job.replace("team", "other") + "30/spotbugs", "spotbugs", "111"))
+                .isEmpty();
+    }
+
+    @Test
     void shouldIgnoreUnrelatedPaths() {
         var navigator = new BuildResultNavigator();
         var job = "https://ci.example.org/job/pipeline-analysis-model/";

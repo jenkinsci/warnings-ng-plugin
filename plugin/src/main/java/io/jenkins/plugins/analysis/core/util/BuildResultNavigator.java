@@ -63,7 +63,7 @@ public class BuildResultNavigator {
         var path = viewUrl.split("[?#]", 2)[0];
         // A Jenkins context path can itself contain a permalink followed by the result ID.
         var result = Pattern.compile(
-                        Pattern.quote(SLASH + job.getUrl()) + "([^/]+)/" + Pattern.quote(resultId) + "(?:/|$)")
+                        jobPathPattern(job.getUrl()) + "([^/]+)/" + Pattern.quote(resultId) + "(?:/|$)")
                 .matcher(path);
         if (result.find()) {
             var build = result.group(1);
@@ -73,5 +73,18 @@ public class BuildResultNavigator {
             }
         }
         return Optional.empty();
+    }
+
+    private String jobPathPattern(final String jobUrl) {
+        // Folder views insert view/<name>/ between job/<folder>/ and job/<child>/.
+        var segments = jobUrl.split(SLASH);
+        var pattern = new StringBuilder(SLASH);
+        for (int index = 0; index < segments.length; index++) {
+            if (index > 0 && index % 2 == 0 && "job".equals(segments[index])) {
+                pattern.append("(?:view/[^/]+/)*");
+            }
+            pattern.append(Pattern.quote(segments[index])).append(SLASH);
+        }
+        return pattern.toString();
     }
 }
