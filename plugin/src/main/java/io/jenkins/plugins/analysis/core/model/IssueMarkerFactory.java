@@ -1,7 +1,6 @@
 package io.jenkins.plugins.analysis.core.model;
 
 import edu.hm.hafner.analysis.Issue;
-import edu.hm.hafner.analysis.Location;
 import edu.hm.hafner.analysis.Severity;
 import edu.hm.hafner.util.VisibleForTesting;
 import hudson.model.Run;
@@ -91,32 +90,31 @@ class IssueMarkerFactory {
         for (var location : issue.getLocations()) {
             if (issue.getFileName().equals(location.getFileName())) {
                 var anchor = markers.isEmpty() ? id : id + "-range-" + markers.size();
-                markers.add(createMarker(build, issue, location, anchor, state, toolId, labelProvider, blames));
+                var builder = createMarkerBuilder(build, issue, state, toolId, labelProvider)
+                        .withId(anchor)
+                        .withLineStart(location.getLineStart())
+                        .withLineEnd(location.getLineEnd())
+                        .withColumnStart(location.getColumnStart())
+                        .withColumnEnd(location.getColumnEnd());
+                addBlame(builder, build, new Blame(issue, blames, location.getLineStart()));
+                markers.add(builder.build());
             }
         }
         return markers;
     }
 
-    private Marker createMarker(
+    private static MarkerBuilder createMarkerBuilder(
             final Run<?, ?> build,
             final Issue issue,
-            final Location location,
-            final String markerId,
             final IssueState state,
             final String toolId,
-            final StaticAnalysisLabelProvider labelProvider,
-            final Blames blames) {
+            final StaticAnalysisLabelProvider labelProvider) {
         var builder = new MarkerBuilder()
-                .withId(markerId)
                 .withData("issue", createMarkerId(issue))
                 .withTitle(issue.getMessage())
                 .withDescription(labelProvider.getSourceCodeDescription(build, issue))
                 .withIcon(labelProvider.getSmallIconUrl())
                 .withSeverity(asMarkerSeverity(issue.getSeverity()))
-                .withLineStart(location.getLineStart())
-                .withLineEnd(location.getLineEnd())
-                .withColumnStart(location.getColumnStart())
-                .withColumnEnd(location.getColumnEnd())
                 .withData("severity", issue.getSeverity().getName().toLowerCase(Locale.ENGLISH))
                 .withData("state", state.name().toLowerCase(Locale.ENGLISH))
                 .withData("tool", toolId);
@@ -136,9 +134,7 @@ class IssueMarkerFactory {
         if (!categoryAndType.isEmpty()) {
             builder.withBadge(categoryAndType, Messages.SourceModel_CategoryAndType_Tooltip());
         }
-        addBlame(builder, build, new Blame(issue, blames, location.getLineStart()));
-
-        return builder.build();
+        return builder;
     }
 
     private void addBlame(final MarkerBuilder builder, final Run<?, ?> build, final Blame blame) {
