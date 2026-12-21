@@ -137,6 +137,34 @@ class GrepScannerTest extends ResourceTest {
         assertThat(report.get(0).getMessage()).isEqualTo("Problem: disk full");
     }
 
+    @Test
+    void shouldExtractOnlyTheTemplateMessageFromAPartialMatch() {
+        var scanner = new GrepScanner("ERROR: ([A-Z]+)", Severity.WARNING_NORMAL, "Code: $1");
+
+        var report = scanner.scanLines(lines("[12:34] ERROR: TIMEOUT (retrying)"), createIssueBuilder());
+
+        assertThat(report.get(0).getMessage()).isEqualTo("Code: TIMEOUT");
+    }
+
+    @Test
+    void shouldKeepTheFullLineForAnInvalidGroupReference() {
+        var scanner = new GrepScanner("ERROR", Severity.WARNING_NORMAL, "Code: $1");
+
+        var report = scanner.scanLines(lines("Build ERROR detected"), createIssueBuilder());
+
+        assertThat(report.get(0).getMessage()).isEqualTo("Build ERROR detected");
+    }
+
+    @Test
+    void shouldExpandTheFirstMatchWithItsOriginalContext() {
+        var scanner = new GrepScanner("(?<=id=)[0-9]+", Severity.WARNING_NORMAL, "Failed: $0");
+
+        var report = scanner.scanLines(lines("id=42 id=99"), createIssueBuilder());
+
+        assertThat(report).hasSize(1);
+        assertThat(report.get(0).getMessage()).isEqualTo("Failed: 42");
+    }
+
     /**
      * Verifies that a full-line regex pattern correctly matches.
      */

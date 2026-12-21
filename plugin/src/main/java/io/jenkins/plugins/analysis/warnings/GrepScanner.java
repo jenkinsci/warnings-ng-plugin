@@ -140,9 +140,11 @@ class GrepScanner {
         if (messageTemplate == null || messageTemplate.isBlank()) {
             return line.trim();
         }
-        // Support $0 for whole match, $1 for group 1, etc.
         try {
-            return matcher.replaceFirst(messageTemplate);
+            // Expand groups on the original match, discarding the unmatched prefix copied by appendReplacement.
+            var message = new StringBuilder();
+            matcher.appendReplacement(message, messageTemplate);
+            return message.substring(matcher.start());
         } catch (IndexOutOfBoundsException | IllegalArgumentException ignored) {
             return line.trim();
         }
