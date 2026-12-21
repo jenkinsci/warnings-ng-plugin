@@ -39,7 +39,15 @@ class SourceModelTest {
     @Test
     void shouldMarkEveryRangeWithoutDuplicatingTheIssue() {
         Run<?, ?> run = mock(Run.class);
-        var action = createAction(mock(Blames.class));
+        var blames = mock(Blames.class);
+        var fileBlame = mock(FileBlame.class);
+        when(blames.contains(FILE_NAME)).thenReturn(true);
+        when(blames.getBlame(FILE_NAME)).thenReturn(fileBlame);
+        when(fileBlame.getName(3)).thenReturn("Alice");
+        when(fileBlame.getCommit(3)).thenReturn("0123456789abcdef");
+        when(fileBlame.getName(12)).thenReturn("Bob");
+        when(fileBlame.getCommit(12)).thenReturn("abcdef0123456789");
+        var action = createAction(blames);
         try (var builder = new IssueBuilder()) {
             var issue = builder.setFileName(FILE_NAME)
                     .setMessage("Related lines")
@@ -59,6 +67,10 @@ class SourceModelTest {
                     .allSatisfy(
                             marker -> assertThat(marker.getData()).containsEntry("issue", model.getSelectedMarkerId()));
             assertThat(markers.getFirst().getId()).isEqualTo(model.getSelectedMarkerId());
+            assertThat(markers.getFirst().getBadges())
+                    .extracting(Badge::getText)
+                    .contains("Alice · 0123456");
+            assertThat(markers.getLast().getBadges()).extracting(Badge::getText).contains("Bob · abcdef0");
         }
     }
 
