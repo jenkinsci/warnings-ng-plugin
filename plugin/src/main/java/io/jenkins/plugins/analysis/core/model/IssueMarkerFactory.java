@@ -12,9 +12,7 @@ import io.jenkins.plugins.forensics.util.CommitDecorator;
 import io.jenkins.plugins.forensics.util.CommitDecoratorFactory;
 import io.jenkins.plugins.prism.Marker;
 import io.jenkins.plugins.prism.Marker.MarkerBuilder;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
@@ -61,7 +59,7 @@ class IssueMarkerFactory {
     }
 
     /**
-     * Creates markers for every location of the issue in its primary file.
+     * Creates the marker for the specified issue.
      *
      * @param build
      *         the build that contains the affected file of the issue
@@ -76,48 +74,38 @@ class IssueMarkerFactory {
      * @param blames
      *         the blames of the affected files
      *
-     * @return the markers
+     * @return the marker
      */
-    List<Marker> create(
+    Marker create(
             final Run<?, ?> build,
             final Issue issue,
             final IssueState state,
             final String toolId,
             final StaticAnalysisLabelProvider labelProvider,
             final Blames blames) {
-        var markers = new ArrayList<Marker>();
-        var id = createMarkerId(issue);
-        for (var location : issue.getLocations()) {
-            if (issue.getFileName().equals(location.getFileName())) {
-                var anchor = markers.isEmpty() ? id : id + "-range-" + markers.size();
-                var builder = createMarkerBuilder(build, issue, state, toolId, labelProvider)
-                        .withId(anchor)
-                        .withLineStart(location.getLineStart())
-                        .withLineEnd(location.getLineEnd())
-                        .withColumnStart(location.getColumnStart())
-                        .withColumnEnd(location.getColumnEnd());
-                addBlame(builder, build, new Blame(issue, blames, location.getLineStart()));
-                markers.add(builder.build());
-            }
-        }
-        return markers;
-    }
-
-    private static MarkerBuilder createMarkerBuilder(
-            final Run<?, ?> build,
-            final Issue issue,
-            final IssueState state,
-            final String toolId,
-            final StaticAnalysisLabelProvider labelProvider) {
         var builder = new MarkerBuilder()
-                .withData("issue", createMarkerId(issue))
+                .withId(createMarkerId(issue))
                 .withTitle(issue.getMessage())
                 .withDescription(labelProvider.getSourceCodeDescription(build, issue))
                 .withIcon(labelProvider.getSmallIconUrl())
                 .withSeverity(asMarkerSeverity(issue.getSeverity()))
+                .withLineStart(issue.getLineStart())
+                .withLineEnd(issue.getLineEnd())
+                .withColumnStart(issue.getColumnStart())
+                .withColumnEnd(issue.getColumnEnd())
                 .withData("severity", issue.getSeverity().getName().toLowerCase(Locale.ENGLISH))
                 .withData("state", state.name().toLowerCase(Locale.ENGLISH))
                 .withData("tool", toolId);
+
+        for (var location : issue.getSecondaryLocations()) {
+            if (issue.getFileName().equals(location.getFileName())) {
+                builder.withAdditionalRange(
+                        location.getLineStart(),
+                        location.getLineEnd(),
+                        location.getColumnStart(),
+                        location.getColumnEnd());
+            }
+        }
 
         builder.withBadge(
                 LocalizedSeverity.getLocalizedString(issue.getSeverity()),
@@ -134,10 +122,13 @@ class IssueMarkerFactory {
         if (!categoryAndType.isEmpty()) {
             builder.withBadge(categoryAndType, Messages.SourceModel_CategoryAndType_Tooltip());
         }
-        return builder;
+        addBlame(builder, build, issue, blames);
+
+        return builder.build();
     }
 
-    private void addBlame(final MarkerBuilder builder, final Run<?, ?> build, final Blame blame) {
+    private void addBlame(final MarkerBuilder builder, final Run<?, ?> build, final Issue issue, final Blames blames) {
+        var blame = new Blame(issue, blames);
         if (isDefined(blame.getCommit())) {
             var commit = StringUtils.left(blame.getCommit(), COMMIT_LENGTH);
             var url = decorators

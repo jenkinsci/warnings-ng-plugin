@@ -26,23 +26,6 @@ class ReportLocationsTest {
     }
 
     @Test
-    void shouldRequestEachRangeStartInThePrimaryFile() {
-        try (var builder = new IssueBuilder()) {
-            var report = new Report();
-            report.add(builder.setFileName(JAVA_FILE)
-                    .addLocation(JAVA_FILE, 3, 5, 0, 0)
-                    .addLocation(TXT_FILE, 8, 9, 0, 0)
-                    .addLocation(JAVA_FILE, 12, 14, 0, 0)
-                    .build());
-
-            var locations = new ReportLocations().toFileLocations(report);
-
-            assertThat(locations.getFiles()).containsExactly(JAVA_FILE);
-            assertThat(locations.getLines(JAVA_FILE)).containsExactlyInAnyOrder(3, 12);
-        }
-    }
-
-    @Test
     void shouldConvertReportWithOneWarning() {
         try (var builder = new IssueBuilder()) {
             var report = new Report();

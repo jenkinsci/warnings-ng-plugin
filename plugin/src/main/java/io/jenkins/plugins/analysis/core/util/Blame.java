@@ -27,19 +27,9 @@ public class Blame {
      *         the available blames
      */
     public Blame(final Issue issue, final Blames blames) {
-        this(issue, blames, issue.getLineStart());
-    }
-
-    /**
-     * Looks up the commit for a specific range of an issue.
-     *
-     * @param issue the reported issue
-     * @param blames the available blames
-     * @param line the first line of the range
-     */
-    public Blame(final Issue issue, final Blames blames, final int line) {
         if (blames.contains(issue.getFileName())) {
             var blameRequest = blames.getBlame(issue.getFileName());
+            int line = issue.getLineStart();
             author = blameRequest.getName(line);
             email = blameRequest.getEmail(line);
             commit = blameRequest.getCommit(line);

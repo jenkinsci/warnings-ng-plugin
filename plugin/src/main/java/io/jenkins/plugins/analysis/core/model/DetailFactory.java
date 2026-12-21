@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.Charset;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
@@ -134,7 +135,7 @@ public class DetailFactory {
         var plainLink = removePropertyPrefix(link);
         if (link.startsWith("source.")) {
             var issue = allIssues.findById(UUID.fromString(plainLink));
-            var markers = new IssueMarkerFactory()
+            var marker = new IssueMarkerFactory()
                     .create(
                             owner,
                             issue,
@@ -143,14 +144,14 @@ public class DetailFactory {
                             labelProvider,
                             result.getBlames());
             if (ConsoleLogHandler.isInConsoleLog(issue.getFileName())) {
-                return new ConsoleLogExcerpt(buildFolder).create(owner, markers);
+                return new ConsoleLogExcerpt(buildFolder).create(owner, List.of(issue), List.of(marker));
             }
             try (var affectedFile = buildFolder.readFile(owner, issue.getFileName(), sourceEncoding)) {
-                return SourceCodeViewModel.create(owner, issue.getBaseName(), affectedFile, markers);
+                return SourceCodeViewModel.create(owner, issue.getBaseName(), affectedFile, marker);
             } catch (IOException e) {
                 try (var fallback = new StringReader(
                         "%s%n%s".formatted(ExceptionUtils.getMessage(e), ExceptionUtils.getStackTrace(e)))) {
-                    return SourceCodeViewModel.create(owner, issue.getBaseName(), fallback, markers);
+                    return SourceCodeViewModel.create(owner, issue.getBaseName(), fallback, marker);
                 }
             }
         }

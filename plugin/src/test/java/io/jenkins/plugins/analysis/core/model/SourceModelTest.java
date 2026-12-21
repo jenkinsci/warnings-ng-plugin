@@ -17,6 +17,7 @@ import io.jenkins.plugins.forensics.blame.FileBlame;
 import io.jenkins.plugins.forensics.util.CommitDecorator;
 import io.jenkins.plugins.prism.Marker;
 import io.jenkins.plugins.prism.Marker.Badge;
+import io.jenkins.plugins.prism.Marker.Range;
 import io.jenkins.plugins.prism.SourceCodeViewModel;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -39,38 +40,24 @@ class SourceModelTest {
     @Test
     void shouldMarkEveryRangeWithoutDuplicatingTheIssue() {
         Run<?, ?> run = mock(Run.class);
-        var blames = mock(Blames.class);
-        var fileBlame = mock(FileBlame.class);
-        when(blames.contains(FILE_NAME)).thenReturn(true);
-        when(blames.getBlame(FILE_NAME)).thenReturn(fileBlame);
-        when(fileBlame.getName(3)).thenReturn("Alice");
-        when(fileBlame.getCommit(3)).thenReturn("0123456789abcdef");
-        when(fileBlame.getName(12)).thenReturn("Bob");
-        when(fileBlame.getCommit(12)).thenReturn("abcdef0123456789");
-        var action = createAction(blames);
+        var action = createAction(mock(Blames.class));
         try (var builder = new IssueBuilder()) {
             var issue = builder.setFileName(FILE_NAME)
                     .setMessage("Related lines")
                     .addLocation(FILE_NAME, 3, 5, 0, 0)
                     .addLocation("Other.java", 8, 9, 0, 0)
-                    .addLocation(FILE_NAME, 12, 14, 0, 0)
+                    .addLocation(FILE_NAME, 12, 14, 2, 6)
                     .build();
             var model = createModel(run, run, issue, List.of(new ToolIssue(issue, action, IssueState.NEW)));
 
             assertThat(model.getIssues()).containsExactly(issue);
             var markers = model.createMarkers();
-            assertThat(markers)
-                    .extracting(Marker::getLineStart, Marker::getLineEnd)
-                    .containsExactly(tuple(3, 5), tuple(12, 14));
-            assertThat(markers).extracting(Marker::getId).doesNotHaveDuplicates();
-            assertThat(markers)
-                    .allSatisfy(
-                            marker -> assertThat(marker.getData()).containsEntry("issue", model.getSelectedMarkerId()));
-            assertThat(markers.getFirst().getId()).isEqualTo(model.getSelectedMarkerId());
-            assertThat(markers.getFirst().getBadges())
-                    .extracting(Badge::getText)
-                    .contains("Alice · 0123456");
-            assertThat(markers.getLast().getBadges()).extracting(Badge::getText).contains("Bob · abcdef0");
+            assertThat(markers).hasSize(1);
+            var marker = markers.getFirst();
+            assertThat(marker.getId()).isEqualTo(model.getSelectedMarkerId());
+            assertThat(marker.getLineStart()).isEqualTo(3);
+            assertThat(marker.getLineEnd()).isEqualTo(5);
+            assertThat(marker.getAdditionalRanges()).containsExactly(new Range(12, 14, 2, 6));
         }
     }
 

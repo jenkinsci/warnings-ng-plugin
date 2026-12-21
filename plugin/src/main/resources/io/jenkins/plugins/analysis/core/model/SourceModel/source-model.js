@@ -61,7 +61,7 @@
   }
 
   function isVisible(marker, settings) {
-    if (settings.show === "selected" && marker.dataset.markerIssue !== settings.selectedIssue) {
+    if (settings.show === "selected" && marker.id !== getSelectedId()) {
       return false;
     }
     if (getRank(marker.dataset.markerSeverity) < getRank(settings.severity || "low")) {
@@ -80,8 +80,6 @@
       severity: getValue(SEVERITY_SELECTOR),
       baseline: getValue(BASELINE_SELECTOR),
     };
-    const selected = document.getElementById(getSelectedId());
-    settings.selectedIssue = selected ? selected.dataset.markerIssue : null;
     document.querySelectorAll(".prism-source .prism-marker").forEach((marker) => {
       marker.hidden = !isVisible(marker, settings);
     });
