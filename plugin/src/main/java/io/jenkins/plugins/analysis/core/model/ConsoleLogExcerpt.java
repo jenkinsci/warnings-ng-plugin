@@ -1,13 +1,11 @@
 package io.jenkins.plugins.analysis.core.model;
 
-import edu.hm.hafner.analysis.Issue;
 import hudson.console.ConsoleNote;
 import hudson.model.ModelObject;
 import hudson.model.Run;
 import io.jenkins.plugins.analysis.core.util.BuildFolderFacade;
 import io.jenkins.plugins.prism.Marker;
 import io.jenkins.plugins.prism.SourceCodeViewModel;
-import java.util.Collection;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -40,17 +38,15 @@ class ConsoleLogExcerpt {
      *
      * @param build
      *         the build that contains the console log
-     * @param issues
-     *         the issues to show
      * @param markers
      *         the markers of the issues
      *
      * @return the view model of the console log
      */
-    ModelObject create(final Run<?, ?> build, final Collection<Issue> issues, final List<Marker> markers) {
-        int first = issues.stream().mapToInt(Issue::getLineStart).min().orElse(1);
-        int last = issues.stream()
-                .mapToInt(issue -> Math.max(issue.getLineStart(), issue.getLineEnd()))
+    ModelObject create(final Run<?, ?> build, final List<Marker> markers) {
+        int first = markers.stream().mapToInt(Marker::getLineStart).min().orElse(1);
+        int last = markers.stream()
+                .mapToInt(marker -> Math.max(marker.getLineStart(), marker.getLineEnd()))
                 .max()
                 .orElse(1);
         try (Stream<String> consoleLog = buildFolder.readConsoleLog(build)) {

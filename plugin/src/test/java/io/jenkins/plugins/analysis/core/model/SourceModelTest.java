@@ -36,6 +36,32 @@ class SourceModelTest {
     private static final String TOOL = "PMD";
     private static final String COMMIT_URL = "https://github.com/jenkinsci/warnings-ng-plugin/commit/";
 
+    @Test
+    void shouldMarkEveryRangeWithoutDuplicatingTheIssue() {
+        Run<?, ?> run = mock(Run.class);
+        var action = createAction(mock(Blames.class));
+        try (var builder = new IssueBuilder()) {
+            var issue = builder.setFileName(FILE_NAME)
+                    .setMessage("Related lines")
+                    .addLocation(FILE_NAME, 3, 5, 0, 0)
+                    .addLocation("Other.java", 8, 9, 0, 0)
+                    .addLocation(FILE_NAME, 12, 14, 0, 0)
+                    .build();
+            var model = createModel(run, run, issue, List.of(new ToolIssue(issue, action, IssueState.NEW)));
+
+            assertThat(model.getIssues()).containsExactly(issue);
+            var markers = model.createMarkers();
+            assertThat(markers)
+                    .extracting(Marker::getLineStart, Marker::getLineEnd)
+                    .containsExactly(tuple(3, 5), tuple(12, 14));
+            assertThat(markers).extracting(Marker::getId).doesNotHaveDuplicates();
+            assertThat(markers)
+                    .allSatisfy(
+                            marker -> assertThat(marker.getData()).containsEntry("issue", model.getSelectedMarkerId()));
+            assertThat(markers.getFirst().getId()).isEqualTo(model.getSelectedMarkerId());
+        }
+    }
+
     /**
      * Verifies that each issue of the affected file is shown as a marker, sorted by the position in the file.
      */

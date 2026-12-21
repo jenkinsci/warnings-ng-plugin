@@ -1,6 +1,7 @@
 package io.jenkins.plugins.analysis.core.model;
 
 import edu.hm.hafner.analysis.Issue;
+import edu.hm.hafner.analysis.Location;
 import edu.hm.hafner.analysis.Severity;
 import edu.hm.hafner.util.VisibleForTesting;
 import hudson.model.Run;
@@ -12,7 +13,9 @@ import io.jenkins.plugins.forensics.util.CommitDecorator;
 import io.jenkins.plugins.forensics.util.CommitDecoratorFactory;
 import io.jenkins.plugins.prism.Marker;
 import io.jenkins.plugins.prism.Marker.MarkerBuilder;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
@@ -59,7 +62,7 @@ class IssueMarkerFactory {
     }
 
     /**
-     * Creates the marker for the specified issue.
+     * Creates markers for every location of the issue in its primary file.
      *
      * @param build
      *         the build that contains the affected file of the issue
@@ -74,25 +77,46 @@ class IssueMarkerFactory {
      * @param blames
      *         the blames of the affected files
      *
-     * @return the marker
+     * @return the markers
      */
-    Marker create(
+    List<Marker> create(
             final Run<?, ?> build,
             final Issue issue,
             final IssueState state,
             final String toolId,
             final StaticAnalysisLabelProvider labelProvider,
             final Blames blames) {
+        var markers = new ArrayList<Marker>();
+        var id = createMarkerId(issue);
+        for (var location : issue.getLocations()) {
+            if (issue.getFileName().equals(location.getFileName())) {
+                var anchor = markers.isEmpty() ? id : id + "-range-" + markers.size();
+                markers.add(createMarker(build, issue, location, anchor, state, toolId, labelProvider, blames));
+            }
+        }
+        return markers;
+    }
+
+    private Marker createMarker(
+            final Run<?, ?> build,
+            final Issue issue,
+            final Location location,
+            final String markerId,
+            final IssueState state,
+            final String toolId,
+            final StaticAnalysisLabelProvider labelProvider,
+            final Blames blames) {
         var builder = new MarkerBuilder()
-                .withId(createMarkerId(issue))
+                .withId(markerId)
+                .withData("issue", createMarkerId(issue))
                 .withTitle(issue.getMessage())
                 .withDescription(labelProvider.getSourceCodeDescription(build, issue))
                 .withIcon(labelProvider.getSmallIconUrl())
                 .withSeverity(asMarkerSeverity(issue.getSeverity()))
-                .withLineStart(issue.getLineStart())
-                .withLineEnd(issue.getLineEnd())
-                .withColumnStart(issue.getColumnStart())
-                .withColumnEnd(issue.getColumnEnd())
+                .withLineStart(location.getLineStart())
+                .withLineEnd(location.getLineEnd())
+                .withColumnStart(location.getColumnStart())
+                .withColumnEnd(location.getColumnEnd())
                 .withData("severity", issue.getSeverity().getName().toLowerCase(Locale.ENGLISH))
                 .withData("state", state.name().toLowerCase(Locale.ENGLISH))
                 .withData("tool", toolId);
@@ -112,13 +136,12 @@ class IssueMarkerFactory {
         if (!categoryAndType.isEmpty()) {
             builder.withBadge(categoryAndType, Messages.SourceModel_CategoryAndType_Tooltip());
         }
-        addBlame(builder, build, issue, blames);
+        addBlame(builder, build, new Blame(issue, blames, location.getLineStart()));
 
         return builder.build();
     }
 
-    private void addBlame(final MarkerBuilder builder, final Run<?, ?> build, final Issue issue, final Blames blames) {
-        var blame = new Blame(issue, blames);
+    private void addBlame(final MarkerBuilder builder, final Run<?, ?> build, final Blame blame) {
         if (isDefined(blame.getCommit())) {
             var commit = StringUtils.left(blame.getCommit(), COMMIT_LENGTH);
             var url = decorators

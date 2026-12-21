@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
 import java.nio.charset.Charset;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -31,8 +32,8 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
  *
  * <p>
  * The source code is rendered by the {@link SourceCodeViewModel} of the Prism API plugin and embedded into the page
- * using the fragment {@code content.jelly} of that model. Each issue is shown as a {@link Marker} with the ID
- * {@code issue-<UUID>}, so a specific issue can be selected using the fragment of the URL. The client side script
+ * using the fragment {@code content.jelly} of that model. Each location in the file has a separate {@link Marker}.
+ * The first marker keeps the ID {@code issue-<UUID>} so existing links still select the issue. The client side script
  * {@code source-model.js} selects the issue of the link if no other issue has been selected in the URL yet.
  * </p>
  *
@@ -249,8 +250,7 @@ public class SourceModel implements ModelObject {
     }
 
     private ModelObject renderConsoleLog(final List<Marker> markers) {
-        return new ConsoleLogExcerpt(buildFolder)
-                .create(sourceBuild, issues.stream().map(ToolIssue::issue).toList(), markers);
+        return new ConsoleLogExcerpt(buildFolder).create(sourceBuild, markers);
     }
 
     /**
@@ -259,18 +259,20 @@ public class SourceModel implements ModelObject {
      * @return the markers
      */
     List<Marker> createMarkers() {
-        return issues.stream().map(this::asMarker).toList();
-    }
-
-    private Marker asMarker(final ToolIssue toolIssue) {
-        var action = toolIssue.action();
-        return markerFactory.create(
-                sourceBuild,
-                toolIssue.issue(),
-                toolIssue.state(),
-                action.getId(),
-                action.getLabelProvider(),
-                action.getResult().getBlames());
+        var markers = new ArrayList<Marker>();
+        for (var toolIssue : issues) {
+            var issue = toolIssue.issue();
+            var action = toolIssue.action();
+            markers.addAll(markerFactory.create(
+                    sourceBuild,
+                    issue,
+                    toolIssue.state(),
+                    action.getId(),
+                    action.getLabelProvider(),
+                    action.getResult().getBlames()));
+        }
+        markers.sort(Comparator.comparingInt(Marker::getLineStart).thenComparingInt(Marker::getColumnStart));
+        return markers;
     }
 
     /**
