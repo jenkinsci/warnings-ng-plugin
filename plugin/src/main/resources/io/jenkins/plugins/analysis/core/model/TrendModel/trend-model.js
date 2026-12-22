@@ -12,6 +12,7 @@
 
     const MIN_CHART_HEIGHT = 300;
     const BOTTOM_MARGIN = 40;
+    const CLICK_MARGIN = 30; // height of the legend and the data zoom
     const MIN_BUILDS = 2;
     const MAX_BUILDS = 500;
     const DEFAULT_NUMBER_OF_BUILDS = 50;
@@ -24,6 +25,7 @@
     const CHART_KEY = 'chart-';
 
     let resizeTimeout;
+    let buildNumbers = []; // numbers of the builds on the X-axis
 
     function readStorage(key) {
         try {
@@ -138,6 +140,27 @@
         }
     }
 
+    // Returns the URL of this page for another build. Only the end of the path (<build>/<tab>/trend) is considered, so
+    // it does not matter if the page has been opened with a build number or a permalink (e.g. lastSuccessfulBuild).
+    function getUrlForBuild(buildNumber) {
+        return window.location.pathname.replace(/\/[^/]+(\/[^/]+\/trend\/?)$/, '/' + buildNumber + '$1');
+    }
+
+    // Opens the trend page of the clicked build. The build is identified by its position on the X-axis, since the
+    // labels of the X-axis are display names that are not necessarily unique.
+    function openClickedBuild(event) {
+        const chart = document.getElementById(CHART_ID).echart;
+        const isLegendOrDataZoom = event.offsetY <= CLICK_MARGIN || chart.getHeight() - event.offsetY <= CLICK_MARGIN;
+        if (isLegendOrDataZoom) {
+            return;
+        }
+        const index = chart.convertFromPixel('grid', [event.offsetX, event.offsetY])[0];
+        const buildNumber = buildNumbers[index];
+        if (buildNumber) {
+            window.location.assign(getUrlForBuild(buildNumber));
+        }
+    }
+
     let latestTrendRequest = 0;
 
     function renderTrendChart() {
@@ -154,7 +177,11 @@
             if (existing) {
                 existing.dispose();
             }
-            echartsJenkinsApi.renderConfigurableZoomableTrendChart(CHART_ID, t.responseJSON, null, null);
+            // the model is serialized on the server, so the response is a JSON string that contains JSON
+            const model = typeof t.responseJSON === 'string' ? JSON.parse(t.responseJSON) : t.responseJSON;
+            echartsJenkinsApi.renderConfigurableZoomableTrendChart(CHART_ID, model, null, null);
+            buildNumbers = model.buildNumbers;
+            element.echart.getZr().on('click', openClickedBuild);
             resizeChart();
         });
     }

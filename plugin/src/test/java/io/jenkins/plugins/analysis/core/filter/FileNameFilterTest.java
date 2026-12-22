@@ -14,6 +14,17 @@ import org.junit.jupiter.api.Test;
  */
 class FileNameFilterTest {
     @Test
+    void shouldMatchOnlyCompleteSuffixesAcrossModules() {
+        var filter = new FileNameFilter(List.of("api/src/Main.java", "web/src/Main.java", "README.md"));
+
+        assertThat(filter.test(issue("/workspace/app/api/src/Main.java"))).isTrue();
+        assertThat(filter.test(issue("web/src/Main.java"))).isTrue();
+        assertThat(filter.test(issue("/workspace/app/README.md"))).isTrue();
+        assertThat(filter.test(issue("/workspace/app/other-api/src/Main.java"))).isFalse();
+        assertThat(filter.test(issue("/workspace/app/src/Main.java"))).isFalse();
+    }
+
+    @Test
     void shouldMatchRelativeEntryAgainstAbsolutePath() {
         var filter = new FileNameFilter(List.of("src/File.ts"));
 
