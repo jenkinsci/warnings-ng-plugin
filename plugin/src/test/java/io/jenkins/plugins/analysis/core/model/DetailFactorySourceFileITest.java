@@ -103,6 +103,35 @@ class DetailFactorySourceFileITest extends IntegrationTestWithJenkinsPerSuite {
         }
     }
 
+    @Test
+    void shouldIncludeAdditionalRangesInSingleIssueExcerpt() {
+        BuildFolderFacade buildFolder = mock(BuildFolderFacade.class);
+        when(buildFolder.readConsoleLog(any()))
+                .thenReturn(IntStream.rangeClosed(1, 100).mapToObj(line -> "line " + line));
+
+        try (var builder = new IssueBuilder()) {
+            var log = ConsoleLogHandler.JENKINS_CONSOLE_LOG_FILE_NAME_ID;
+            var issue = builder.setFileName(log)
+                    .addLocation(log, 40, 41, 0, 0)
+                    .addLocation(log, 15, 16, 0, 0)
+                    .addLocation("Other.java", 90, 91, 0, 0)
+                    .addLocation(log, 60, 64, 0, 0)
+                    .setMessage("Related lines")
+                    .build();
+
+            var details = createDetails(buildFolder, issue, NEW_ISSUES);
+            assertThat(details).isInstanceOfSatisfying(SourceCodeViewModel.class, view -> {
+                var document = Jsoup.parse(view.getSourceCode());
+                var code = document.selectFirst(".prism-source__raw > code");
+                assertThat(code).isNotNull();
+                assertThat(code.wholeText()).startsWith("line 5\n").endsWith("line 74");
+                var marker = document.getElementById("issue-" + issue.getId());
+                assertThat(marker).isNotNull();
+                assertThat(marker.attr("data-ranges")).isEqualTo("15-16 60-64");
+            });
+        }
+    }
+
     /**
      * Checks that issues in the console log are shown in an excerpt of the console log.
      */

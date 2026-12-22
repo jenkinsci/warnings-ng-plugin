@@ -97,6 +97,8 @@ class IssueMarkerFactory {
                 .withData("state", state.name().toLowerCase(Locale.ENGLISH))
                 .withData("tool", toolId);
 
+        addSecondaryRanges(builder, issue);
+
         builder.withBadge(
                 LocalizedSeverity.getLocalizedString(issue.getSeverity()),
                 LocalizedSeverity.getLongLocalizedString(issue.getSeverity()));
@@ -115,6 +117,18 @@ class IssueMarkerFactory {
         addBlame(builder, build, issue, blames);
 
         return builder.build();
+    }
+
+    private void addSecondaryRanges(final MarkerBuilder builder, final Issue issue) {
+        for (var location : issue.getSecondaryLocations()) {
+            if (issue.getFileName().equals(location.getFileName())) {
+                builder.withAdditionalRange(
+                        location.getLineStart(),
+                        location.getLineEnd(),
+                        location.getColumnStart(),
+                        location.getColumnEnd());
+            }
+        }
     }
 
     private void addBlame(final MarkerBuilder builder, final Run<?, ?> build, final Issue issue, final Blames blames) {

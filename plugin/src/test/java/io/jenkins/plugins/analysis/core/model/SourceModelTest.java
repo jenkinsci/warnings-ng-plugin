@@ -17,6 +17,7 @@ import io.jenkins.plugins.forensics.blame.FileBlame;
 import io.jenkins.plugins.forensics.util.CommitDecorator;
 import io.jenkins.plugins.prism.Marker;
 import io.jenkins.plugins.prism.Marker.Badge;
+import io.jenkins.plugins.prism.Marker.Range;
 import io.jenkins.plugins.prism.SourceCodeViewModel;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -35,6 +36,30 @@ class SourceModelTest {
     private static final String ICON = "symbol-pmd";
     private static final String TOOL = "PMD";
     private static final String COMMIT_URL = "https://github.com/jenkinsci/warnings-ng-plugin/commit/";
+
+    @Test
+    void shouldMarkEveryRangeWithoutDuplicatingTheIssue() {
+        Run<?, ?> run = mock(Run.class);
+        var action = createAction(mock(Blames.class));
+        try (var builder = new IssueBuilder()) {
+            var issue = builder.setFileName(FILE_NAME)
+                    .setMessage("Related lines")
+                    .addLocation(FILE_NAME, 3, 5, 0, 0)
+                    .addLocation("Other.java", 8, 9, 0, 0)
+                    .addLocation(FILE_NAME, 12, 14, 2, 6)
+                    .build();
+            var model = createModel(run, run, issue, List.of(new ToolIssue(issue, action, IssueState.NEW)));
+
+            assertThat(model.getIssues()).containsExactly(issue);
+            var markers = model.createMarkers();
+            assertThat(markers).hasSize(1);
+            var marker = markers.getFirst();
+            assertThat(marker.getId()).isEqualTo(model.getSelectedMarkerId());
+            assertThat(marker.getLineStart()).isEqualTo(3);
+            assertThat(marker.getLineEnd()).isEqualTo(5);
+            assertThat(marker.getAdditionalRanges()).containsExactly(new Range(12, 14, 2, 6));
+        }
+    }
 
     /**
      * Verifies that each issue of the affected file is shown as a marker, sorted by the position in the file.
