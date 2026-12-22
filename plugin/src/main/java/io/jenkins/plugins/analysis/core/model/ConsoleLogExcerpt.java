@@ -8,6 +8,7 @@ import io.jenkins.plugins.analysis.core.util.BuildFolderFacade;
 import io.jenkins.plugins.prism.Marker;
 import io.jenkins.plugins.prism.SourceCodeViewModel;
 import java.util.Collection;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -48,11 +49,19 @@ class ConsoleLogExcerpt {
      * @return the view model of the console log
      */
     ModelObject create(final Run<?, ?> build, final Collection<Issue> issues, final List<Marker> markers) {
-        int first = issues.stream().mapToInt(Issue::getLineStart).min().orElse(1);
-        int last = issues.stream()
-                .mapToInt(issue -> Math.max(issue.getLineStart(), issue.getLineEnd()))
-                .max()
-                .orElse(1);
+        var lines = new IntSummaryStatistics();
+        for (var issue : issues) {
+            for (var location : issue.getLocations()) {
+                if (issue.getFileName().equals(location.getFileName())) {
+                    lines.accept(location.getLineStart());
+                    if (location.getLineEnd() > location.getLineStart()) {
+                        lines.accept(location.getLineEnd());
+                    }
+                }
+            }
+        }
+        int first = lines.getCount() == 0 ? 1 : lines.getMin();
+        int last = lines.getCount() == 0 ? 1 : lines.getMax();
         try (Stream<String> consoleLog = buildFolder.readConsoleLog(build)) {
             return new SourceCodeViewModel.Builder(build, Messages.ConsoleLog_Name())
                     .withMarkers(markers)
