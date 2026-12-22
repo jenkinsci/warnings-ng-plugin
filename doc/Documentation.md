@@ -365,7 +365,7 @@ in Jenkins system configuration screen:
 
 ![source directory configuration](images/source-directories-white-list.png) 
 
-Alternatively, this configuration setting can be provided by the follwoing subsection in your
+Alternatively, this configuration setting can be provided by the following subsection in your
 [JCasC yaml file](https://github.com/jenkinsci/configuration-as-code-plugin):
 
 ```yaml
