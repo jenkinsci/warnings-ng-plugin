@@ -208,6 +208,29 @@ recordIssues(tool: issues(pattern: '**/issues.json'))
 ```
 
 Note: The native format parser requires a file pattern and cannot scan console log output directly.
+
+An issue in the native JSON format can also mark several ranges in its file, e.g., a method that is declared in one
+place and called in another. In this case, use the property `lineRanges` instead of `lineStart` and `lineEnd`. The
+first range is the primary location of the issue; all other ranges are shown as further locations in the source code
+view:
+
+```json
+{
+  "fileName": "src/main/java/edu/hm/hafner/Example.java",
+  "lineRanges": [
+    {"start": 3, "end": 5},
+    {"start": 30, "end": 32}
+  ],
+  "message": "Method is declared but called in a different context",
+  "severity": "NORMAL"
+}
+```
+
+If the ranges span several files or require columns, use the property `locations` instead. Each location defines the
+properties `fileName`, `lineStart`, `lineEnd`, `columnStart`, and `columnEnd`. Do not combine `lineRanges` or
+`locations` with the single location properties `lineStart`, `lineEnd`, `columnStart`, and `columnEnd` of the issue:
+this combination is not supported.
+
 #### Deploying a new tool using a custom plugin
 
 The most flexible way is to define a new tool by writing a Java class that will be deployed in your own small 
