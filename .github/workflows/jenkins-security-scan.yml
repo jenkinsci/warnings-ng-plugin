@@ -17,5 +17,4 @@ jobs:
   security-scan:
     uses: jenkins-infra/jenkins-security-scan/.github/workflows/jenkins-security-scan.yaml@e0938b324d55f69ee4b82dbc1238f2cc55637ed4 # v2
     with:
-      java-cache: 'maven'
       java-version: 21
