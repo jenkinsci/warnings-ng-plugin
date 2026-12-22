@@ -881,7 +881,6 @@ public class IssuesRecorder extends Recorder {
                 getSourceCodePaths(),
                 getSourceCodeRetention(),
                 run,
-                new FilePath(run.getRootDir()),
                 listener,
                 scm,
                 isBlameDisabled ? BlameMode.DISABLED : BlameMode.ENABLED,

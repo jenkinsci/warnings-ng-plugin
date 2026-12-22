@@ -4,8 +4,6 @@ import com.google.errorprone.annotations.MustBeClosed;
 import edu.hm.hafner.analysis.Issue;
 import hudson.model.Run;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.Serial;
 import java.io.Serializable;
@@ -40,8 +38,8 @@ public class BuildFolderFacade implements Serializable {
      *
      * @param build
      *         the build to read the files from
-     * @param fileName
-     *         the file to read
+     * @param issue
+     *         the issue in the file to read
      * @param sourceEncoding
      *         the encoding to use when reading the file
      *
@@ -50,11 +48,8 @@ public class BuildFolderFacade implements Serializable {
      *         if the file could not be read
      */
     @MustBeClosed
-    public Reader readFile(final Run<?, ?> build, final String fileName, final Charset sourceEncoding)
-            throws IOException {
-        InputStream inputStream = AffectedFilesResolver.asStream(build, fileName);
-
-        return new InputStreamReader(inputStream, sourceEncoding);
+    public Reader readFile(final Run<?, ?> build, final Issue issue, final Charset sourceEncoding) throws IOException {
+        return AffectedFilesResolver.openReader(build, issue, sourceEncoding);
     }
 
     /**

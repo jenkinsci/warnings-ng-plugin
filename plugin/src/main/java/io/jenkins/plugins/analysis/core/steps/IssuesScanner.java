@@ -62,7 +62,6 @@ class IssuesScanner {
     private final Set<String> sourceDirectories;
     private final SourceCodeRetention sourceCodeRetention;
     private final Run<?, ?> run;
-    private final FilePath jenkinsRootDir;
     private final Charset sourceCodeEncoding;
     private final Tool tool;
     private final FilterConfig filterConfig;
@@ -93,7 +92,6 @@ class IssuesScanner {
             final Set<String> sourceDirectories,
             final SourceCodeRetention sourceCodeRetention,
             final Run<?, ?> run,
-            final FilePath jenkinsRootDir,
             final TaskListener listener,
             final String scm,
             final BlameMode blameMode,
@@ -108,7 +106,6 @@ class IssuesScanner {
         this.sourceDirectories = sourceDirectories;
         this.sourceCodeRetention = sourceCodeRetention;
         this.run = run;
-        this.jenkinsRootDir = jenkinsRootDir;
         this.listener = listener;
         this.scm = scm;
         this.blameMode = blameMode;
@@ -148,7 +145,7 @@ class IssuesScanner {
                     "Post processing issues on '%s' with source code encoding '%s'",
                     getAgentName(), sourceCodeEncoding);
             var result = workspace.act(createPostProcessor(report));
-            copyAffectedFiles(result.getReport(), createAffectedFilesFolder(result.getReport()));
+            storeAffectedFiles(result.getReport());
             return result;
         } else {
             report.logInfo("Skipping post processing");
@@ -198,31 +195,9 @@ class IssuesScanner {
         }
     }
 
-    private void copyAffectedFiles(final Report report, final FilePath buildFolder) throws InterruptedException {
-        var log = new FilteredLog("Errors while processing affected files");
-        if (sourceCodeRetention == SourceCodeRetention.NEVER) {
-            report.logInfo("Skipping copying of affected files");
-        } else {
-            report.logInfo("Copying affected files to Jenkins' build folder '%s'", buildFolder);
-
-            Set<String> permittedSourceDirectories = getPermittedSourceDirectories();
-            permittedSourceDirectories.add(workspace.getRemote());
-            new AffectedFilesResolver()
-                    .copyAffectedFilesToBuildFolder(report, workspace, permittedSourceDirectories, buildFolder);
-        }
-        sourceCodeRetention.cleanup(run, AffectedFilesResolver.AFFECTED_FILES_FOLDER_NAME, log);
-
-        report.mergeLogMessages(log);
-    }
-
-    private FilePath createAffectedFilesFolder(final Report report) throws InterruptedException {
-        var buildDirectory = jenkinsRootDir.child(AffectedFilesResolver.AFFECTED_FILES_FOLDER_NAME);
-        try {
-            buildDirectory.mkdirs();
-        } catch (IOException exception) {
-            report.logException(exception, "Can't create directory '%s' for affected workspace files.", buildDirectory);
-        }
-        return buildDirectory;
+    private void storeAffectedFiles(final Report report) throws InterruptedException {
+        new AffectedFilesResolver()
+                .storeAffectedFiles(run, report, workspace, sourceDirectories, sourceCodeEncoding, sourceCodeRetention);
     }
 
     private String getAgentName() {

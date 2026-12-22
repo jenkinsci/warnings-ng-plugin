@@ -59,7 +59,8 @@ class AbsolutePathGeneratorITest extends IntegrationTestWithJenkinsPerSuite {
         assertThat(result.getIssues().get(0)).hasFileName(FILE_NAME);
 
         assertThat(result).hasInfoMessages("-> resolved paths in source directory (1 found, 0 not found)");
-        assertThat(result).doesNotHaveInfoMessages("-> 0 copied, 1 not in workspace, 0 not-found, 0 with I/O error");
+        assertThat(result)
+                .hasInfoMessages("-> 1 files transferred, 0 already stored, 0 not found, 0 not permitted, 0 skipped");
 
         var json = callJsonRemoteApi(result.getOwner().getUrl() + "java/all/api/json");
         var object = json.getJSONObject();
@@ -98,7 +99,9 @@ class AbsolutePathGeneratorITest extends IntegrationTestWithJenkinsPerSuite {
         assertThat(result).hasTotalSize(1);
 
         assertThat(result).hasInfoMessages("-> resolved paths in source directory (1 found, 0 not found)");
-        assertThat(result).doesNotHaveInfoMessages("-> 0 copied, 1 not in workspace, 0 not-found, 0 with I/O error");
+        assertThat(result)
+                .doesNotHaveInfoMessages(
+                        "-> 0 files transferred, 0 already stored, 0 not found, 1 not permitted, 0 skipped");
     }
 
     private FreeStyleProject createJobForAgent(final Slave agent) {

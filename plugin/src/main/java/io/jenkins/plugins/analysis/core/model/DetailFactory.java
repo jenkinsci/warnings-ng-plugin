@@ -146,7 +146,7 @@ public class DetailFactory {
             if (ConsoleLogHandler.isInConsoleLog(issue.getFileName())) {
                 return new ConsoleLogExcerpt(buildFolder).create(owner, List.of(issue), List.of(marker));
             }
-            try (var affectedFile = buildFolder.readFile(owner, issue.getFileName(), sourceEncoding)) {
+            try (var affectedFile = buildFolder.readFile(owner, issue, sourceEncoding)) {
                 return SourceCodeViewModel.create(owner, issue.getBaseName(), affectedFile, marker);
             } catch (IOException e) {
                 try (var fallback = new StringReader(
