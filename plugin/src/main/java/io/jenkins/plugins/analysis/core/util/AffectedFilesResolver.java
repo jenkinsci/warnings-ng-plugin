@@ -8,6 +8,7 @@ import hudson.FilePath;
 import hudson.model.Run;
 import io.jenkins.plugins.prism.CollectOptions;
 import io.jenkins.plugins.prism.SourceCodeRetention;
+import io.jenkins.plugins.prism.SourceFile;
 import io.jenkins.plugins.prism.SourceStore;
 import java.io.IOException;
 import java.io.InputStream;
@@ -66,6 +67,32 @@ public class AffectedFilesResolver {
      */
     static String getStoreName(final Issue issue) {
         return issue.getAbsolutePath();
+    }
+
+    /**
+     * Returns whether the issue is part of the specified file of the {@link SourceStore}. The file might have been stored
+     * by another plugin: then the file name of the issue is compared with the path of the file.
+     *
+     * @param run
+     *         the run that contains the issue and the file
+     * @param issue
+     *         the issue
+     * @param file
+     *         the file in the {@link SourceStore} of the run
+     *
+     * @return {@code true} if the issue is part of the file, {@code false} otherwise
+     */
+    public static boolean isAffectedFile(final Run<?, ?> run, final Issue issue, final SourceFile file) {
+        var name = getStoreName(issue);
+        var isCandidate = file.getAliases().contains(name)
+                || file.getPath().equals(name)
+                || file.getPath().equals(issue.getFileName());
+        return isCandidate
+                && SourceStore.of(run)
+                        .find(name)
+                        .map(SourceFile::getPath)
+                        .orElse(issue.getFileName())
+                        .equals(file.getPath());
     }
 
     private static boolean canAccess(final Path file) {

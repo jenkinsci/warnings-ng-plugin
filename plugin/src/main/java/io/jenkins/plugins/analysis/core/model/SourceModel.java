@@ -14,6 +14,9 @@ import java.io.StringReader;
 import java.nio.charset.Charset;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
 /**
@@ -259,18 +262,9 @@ public class SourceModel implements ModelObject {
      * @return the markers
      */
     List<Marker> createMarkers() {
-        return issues.stream().map(this::asMarker).toList();
-    }
-
-    private Marker asMarker(final ToolIssue toolIssue) {
-        var action = toolIssue.action();
-        return markerFactory.create(
-                sourceBuild,
-                toolIssue.issue(),
-                toolIssue.state(),
-                action.getId(),
-                action.getLabelProvider(),
-                action.getResult().getBlames());
+        return issues.stream()
+                .map(toolIssue -> markerFactory.create(sourceBuild, toolIssue))
+                .toList();
     }
 
     /**
@@ -303,6 +297,24 @@ public class SourceModel implements ModelObject {
 
         static ToolIssue current(final Issue issue, final ResultAction action, final boolean isNew) {
             return new ToolIssue(issue, action, isNew ? IssueState.NEW : IssueState.OUTSTANDING);
+        }
+
+        /**
+         * Returns the new and outstanding issues of a tool that match the specified filter.
+         *
+         * @param action
+         *         the results of the tool
+         * @param filter
+         *         selects the issues
+         *
+         * @return the matching issues
+         */
+        static Stream<ToolIssue> currentIssues(final ResultAction action, final Predicate<Issue> filter) {
+            var newIssues =
+                    action.getResult().getNewIssues().stream().map(Issue::getId).collect(Collectors.toSet());
+            return action.getResult().getIssues().stream()
+                    .filter(filter)
+                    .map(issue -> current(issue, action, newIssues.contains(issue.getId())));
         }
     }
 }

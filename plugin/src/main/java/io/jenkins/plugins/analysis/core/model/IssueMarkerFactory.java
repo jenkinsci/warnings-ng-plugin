@@ -5,6 +5,7 @@ import edu.hm.hafner.analysis.Severity;
 import edu.hm.hafner.util.VisibleForTesting;
 import hudson.model.Run;
 import io.jenkins.plugins.analysis.core.model.SourceModel.IssueState;
+import io.jenkins.plugins.analysis.core.model.SourceModel.ToolIssue;
 import io.jenkins.plugins.analysis.core.util.Blame;
 import io.jenkins.plugins.analysis.core.util.LocalizedSeverity;
 import io.jenkins.plugins.forensics.blame.Blames;
@@ -56,6 +57,27 @@ class IssueMarkerFactory {
     @VisibleForTesting
     IssueMarkerFactory(final Function<Run<?, ?>, CommitDecorator> decoratorFactory) {
         this.decoratorFactory = decoratorFactory;
+    }
+
+    /**
+     * Creates the marker for the specified issue of a tool.
+     *
+     * @param build
+     *         the build that contains the affected file of the issue
+     * @param toolIssue
+     *         the issue together with the results of the tool that reported the issue
+     *
+     * @return the marker
+     */
+    Marker create(final Run<?, ?> build, final ToolIssue toolIssue) {
+        var action = toolIssue.action();
+        return create(
+                build,
+                toolIssue.issue(),
+                toolIssue.state(),
+                action.getId(),
+                action.getLabelProvider(),
+                action.getResult().getBlames());
     }
 
     /**
