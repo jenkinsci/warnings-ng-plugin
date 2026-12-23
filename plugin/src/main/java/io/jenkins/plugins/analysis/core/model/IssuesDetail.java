@@ -21,13 +21,13 @@ import io.jenkins.plugins.analysis.core.restapi.AnalysisResultApi;
 import io.jenkins.plugins.analysis.core.restapi.ReportApi;
 import io.jenkins.plugins.analysis.core.util.AffectedFilesResolver;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
-import io.jenkins.plugins.analysis.core.util.BuildResultNavigator;
 import io.jenkins.plugins.analysis.core.util.ConsoleLogHandler;
 import io.jenkins.plugins.analysis.core.util.HealthDescriptor;
 import io.jenkins.plugins.analysis.core.util.LocalizedSeverity;
 import io.jenkins.plugins.datatables.DefaultAsyncTableContentProvider;
 import io.jenkins.plugins.datatables.TableModel;
 import io.jenkins.plugins.forensics.util.CommitDecoratorFactory;
+import io.jenkins.plugins.util.BuildResultNavigator;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.Charset;
@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.function.Function;
 import org.apache.commons.lang3.StringUtils;
 import org.kohsuke.accmod.Restricted;
@@ -347,12 +348,11 @@ public class IssuesDetail extends DefaultAsyncTableContentProvider implements Mo
         var history = createHistory();
         for (BuildResult<AnalysisBuildResult> buildResult : history) {
             if (buildResult.getBuild().getDisplayName().equals(build)) {
-                return new BuildResultNavigator()
-                        .getSameUrlForOtherBuild(
-                                owner,
-                                detailsUrl,
-                                getResult().getId(),
-                                buildResult.getBuild().getNumber())
+                return Optional.ofNullable(owner.getParent()
+                                .getBuildByNumber(buildResult.getBuild().getNumber()))
+                        .flatMap(selected -> new BuildResultNavigator()
+                                .getSameUrlForOtherBuild(
+                                        owner, detailsUrl, getResult().getId(), selected))
                         .orElse(StringUtils.EMPTY);
             }
         }
