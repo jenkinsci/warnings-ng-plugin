@@ -53,13 +53,7 @@ class WarningsMarkerProviderITest extends IntegrationTestWithJenkinsPerSuite {
         var build = recordIssues(job, "NEVER");
         assertThat(SourceStore.of(build).find(FILE)).isEmpty();
 
-        SourceStore.of(build)
-                .collect(
-                        build,
-                        getWorkspace(job),
-                        List.of(FILE, OTHER_FILE, CLEAN_FILE),
-                        new CollectOptions.Builder("other", "id").build(),
-                        new FilteredLog("Errors"));
+        store(job, build, FILE, OTHER_FILE, CLEAN_FILE);
 
         assertThat(createView(build, FILE)
                         .getElementsByClass("prism-marker__title")
@@ -67,6 +61,57 @@ class WarningsMarkerProviderITest extends IntegrationTestWithJenkinsPerSuite {
                 .containsExactly("First in main", "Second in main");
         assertThat(createView(build, CLEAN_FILE).getElementsByClass("prism-marker"))
                 .isEmpty();
+    }
+
+    @Test
+    void shouldShowIssuesOfFilesThatHaveNotBeenResolved() throws IOException, InterruptedException {
+        var job = createPipeline();
+        createFileInWorkspace(job, "first.json", createReport(createIssue(FILE, 1, "Not resolved")));
+        createFileInWorkspace(job, "second.json", createReport());
+        var build = recordIssues(job, "LAST_BUILD");
+
+        createFileInWorkspace(job, FILE, "class Foo {\n}\n");
+        store(job, build, FILE);
+
+        assertThat(createView(build, FILE)
+                        .getElementsByClass("prism-marker__title")
+                        .eachText())
+                .containsExactly("Not resolved");
+    }
+
+    @Test
+    void shouldNotShowIssuesOfFileWithSameNameInSourceDirectory() throws IOException, InterruptedException {
+        var job = createPipeline();
+        createFileInWorkspace(job, "module/Foo.java", "class Foo {\n}\n");
+        createFileInWorkspace(job, "first.json", createReport(createIssue("Foo.java", 1, "In module")));
+        job.setDefinition(createPipelineScript("""
+                node {
+                    recordIssues sourceDirectories: [[path: 'module']], tools: [
+                        issues(pattern: 'first.json', id: 'first')]
+                }
+                """));
+        Run<?, ?> build = buildSuccessfully(job);
+
+        createFileInWorkspace(job, "Foo.java", "class Foo {\n}\n");
+        store(job, build, "Foo.java");
+
+        assertThat(createView(build, "module/Foo.java")
+                        .getElementsByClass("prism-marker__title")
+                        .eachText())
+                .containsExactly("In module");
+        assertThat(createView(build, "Foo.java").getElementsByClass("prism-marker"))
+                .isEmpty();
+    }
+
+    private void store(final WorkflowJob job, final Run<?, ?> build, final String... files)
+            throws InterruptedException {
+        SourceStore.of(build)
+                .collect(
+                        build,
+                        getWorkspace(job),
+                        List.of(files),
+                        new CollectOptions.Builder("other", "id").build(),
+                        new FilteredLog("Errors"));
     }
 
     private Document createView(final Run<?, ?> build, final String path) throws IOException {
