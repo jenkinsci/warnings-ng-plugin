@@ -14,8 +14,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import jenkins.management.Badge;
 import jenkins.model.Tab;
 import org.kohsuke.accmod.Restricted;
@@ -313,7 +311,7 @@ public class RunTab extends Tab {
     private Object createSourceView(
             final Run<?, ?> run, final ResultAction action, final Issue issue, final List<ResultAction> actions) {
         var issuesOfFile = actions.stream()
-                .flatMap(toolAction -> filterIssuesOfFile(toolAction, issue))
+                .flatMap(toolAction -> ToolIssue.currentIssues(toolAction, other -> isInSameFile(other, issue)))
                 .toList();
         return new SourceModel(run, run, issue, issuesOfFile, action.getSourceEncoding(), buildFolder);
     }
@@ -326,14 +324,6 @@ public class RunTab extends Tab {
                 .toList();
         return new SourceModel(
                 run, reference.getOwner(), issue, fixedIssuesOfFile, reference.getSourceEncoding(), buildFolder);
-    }
-
-    private Stream<ToolIssue> filterIssuesOfFile(final ResultAction action, final Issue issue) {
-        var newIssues =
-                action.getResult().getNewIssues().stream().map(Issue::getId).collect(Collectors.toSet());
-        return action.getResult().getIssues().stream()
-                .filter(other -> isInSameFile(other, issue))
-                .map(other -> ToolIssue.current(other, action, newIssues.contains(other.getId())));
     }
 
     private boolean isInSameFile(final Issue other, final Issue issue) {
