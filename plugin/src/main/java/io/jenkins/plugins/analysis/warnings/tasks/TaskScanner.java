@@ -140,7 +140,7 @@ class TaskScanner {
     private Pattern compile(final String tagIdentifiers, final CaseMode caseMode, final MatcherMode matcherMode) {
         try {
             if (matcherMode == MatcherMode.REGEXP_MATCH) {
-                return Pattern.compile(tagIdentifiers); // use the tag as such
+                return Pattern.compile(tagIdentifiers, caseMode == CaseMode.IGNORE_CASE ? Pattern.CASE_INSENSITIVE : 0);
             }
 
             List<String> regexps = new ArrayList<>();
