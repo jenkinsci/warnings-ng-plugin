@@ -151,7 +151,7 @@ class TaskScanner {
                     if (Character.isLetterOrDigit(trimmed.charAt(0))) {
                         actual.append(WORD_BOUNDARY);
                     }
-                    actual.append(trimmed);
+                    actual.append(Pattern.quote(trimmed));
                     if (Character.isLetterOrDigit(trimmed.charAt(trimmed.length() - 1))) {
                         actual.append(WORD_BOUNDARY);
                     }
