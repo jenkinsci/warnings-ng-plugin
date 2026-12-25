@@ -140,7 +140,14 @@ class TaskScanner {
     private Pattern compile(final String tagIdentifiers, final CaseMode caseMode, final MatcherMode matcherMode) {
         try {
             if (matcherMode == MatcherMode.REGEXP_MATCH) {
-                return Pattern.compile(tagIdentifiers); // use the tag as such
+                var pattern = Pattern.compile(tagIdentifiers);
+                if (pattern.matcher("").groupCount() != 2) {
+                    isPatternInvalid = true;
+                    errors.append("Task regular expressions must contain exactly two capturing groups: '%s'"
+                            .formatted(tagIdentifiers));
+                    return INVALID;
+                }
+                return pattern;
             }
 
             List<String> regexps = new ArrayList<>();
