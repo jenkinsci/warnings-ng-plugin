@@ -140,14 +140,7 @@ class TaskScanner {
     private Pattern compile(final String tagIdentifiers, final CaseMode caseMode, final MatcherMode matcherMode) {
         try {
             if (matcherMode == MatcherMode.REGEXP_MATCH) {
-                var pattern = Pattern.compile(tagIdentifiers);
-                if (pattern.matcher("").groupCount() != 2) {
-                    isPatternInvalid = true;
-                    errors.append("Task regular expressions must contain exactly two capturing groups: '%s'"
-                            .formatted(tagIdentifiers));
-                    return INVALID;
-                }
-                return pattern;
+                return compileTaskExpression(tagIdentifiers);
             }
 
             List<String> regexps = new ArrayList<>();
@@ -179,6 +172,19 @@ class TaskScanner {
 
             return INVALID;
         }
+    }
+
+    private static final int TASK_EXPRESSION_GROUPS = 2;
+
+    private Pattern compileTaskExpression(final String expression) {
+        var pattern = Pattern.compile(expression);
+        if (pattern.matcher("").groupCount() != TASK_EXPRESSION_GROUPS) {
+            isPatternInvalid = true;
+            errors.append(
+                    "Task regular expressions must contain exactly two capturing groups: '%s'".formatted(expression));
+            return INVALID;
+        }
+        return pattern;
     }
 
     private String[] splitTags(final String tagIdentifiers) {
