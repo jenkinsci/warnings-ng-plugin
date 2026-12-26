@@ -143,34 +143,38 @@ class TaskScanner {
                 return Pattern.compile(tagIdentifiers, caseMode == CaseMode.IGNORE_CASE ? Pattern.CASE_INSENSITIVE : 0);
             }
 
-            List<String> regexps = new ArrayList<>();
-            for (String tag : splitTags(tagIdentifiers)) {
-                var trimmed = tag.trim();
-                if (StringUtils.isNotBlank(trimmed)) {
-                    var actual = new StringBuilder();
-                    if (Character.isLetterOrDigit(trimmed.charAt(0))) {
-                        actual.append(WORD_BOUNDARY);
-                    }
-                    actual.append(trimmed);
-                    if (Character.isLetterOrDigit(trimmed.charAt(trimmed.length() - 1))) {
-                        actual.append(WORD_BOUNDARY);
-                    }
-                    regexps.add(actual.toString());
-                }
-            }
-
-            var regex = "^.*(" + StringUtils.join(regexps.iterator(), "|") + ")(.*)$";
-            if (caseMode == CaseMode.IGNORE_CASE) {
-                return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
-            } else {
-                return Pattern.compile(regex);
-            }
+            return compileTagIdentifiers(tagIdentifiers, caseMode);
         } catch (PatternSyntaxException exception) {
             isPatternInvalid = true;
             errors.append("Specified pattern is an invalid regular expression: '%s': '%s'"
                     .formatted(tagIdentifiers, exception.getMessage()));
 
             return INVALID;
+        }
+    }
+
+    private Pattern compileTagIdentifiers(final String tagIdentifiers, final CaseMode caseMode) {
+        List<String> regexps = new ArrayList<>();
+        for (String tag : splitTags(tagIdentifiers)) {
+            var trimmed = tag.trim();
+            if (StringUtils.isNotBlank(trimmed)) {
+                var actual = new StringBuilder();
+                if (Character.isLetterOrDigit(trimmed.charAt(0))) {
+                    actual.append(WORD_BOUNDARY);
+                }
+                actual.append(trimmed);
+                if (Character.isLetterOrDigit(trimmed.charAt(trimmed.length() - 1))) {
+                    actual.append(WORD_BOUNDARY);
+                }
+                regexps.add(actual.toString());
+            }
+        }
+
+        var regex = "^.*(" + StringUtils.join(regexps.iterator(), "|") + ")(.*)$";
+        if (caseMode == CaseMode.IGNORE_CASE) {
+            return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
+        } else {
+            return Pattern.compile(regex);
         }
     }
 
