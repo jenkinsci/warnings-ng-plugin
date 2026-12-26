@@ -34,6 +34,19 @@ class TaskScannerTest extends ResourceTest {
     private static final IssueBuilder ISSUE_BUILDER = new IssueBuilder();
 
     @Test
+    void shouldRejectRegularExpressionsWithoutTwoCaptureGroups() {
+        for (String pattern : new String[] {"TODO.*", "(TODO).*", "(TODO)(.*)(extra)?"}) {
+            var scanner = new TaskScannerBuilder()
+                    .setHighTasks(pattern)
+                    .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                    .build();
+
+            assertThat(scanner.isInvalidPattern()).isTrue();
+            assertThat(scanner.getErrors()).contains("exactly two capturing groups");
+        }
+    }
+
+    @Test
     void shouldReportFileExceptionError() {
         var scanner = new TaskScannerBuilder().build();
 

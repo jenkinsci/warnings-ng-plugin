@@ -30,6 +30,7 @@ import org.apache.commons.lang3.Strings;
  */
 class TaskScanner {
     private static final String WORD_BOUNDARY = "\\b";
+    private static final int TASK_EXPRESSION_GROUPS = 2;
     private static final Pattern INVALID = Pattern.compile("");
 
     /** The regular expression patterns to be used to scan the files. One pattern per priority. */
@@ -87,6 +88,17 @@ class TaskScanner {
         }
         if (StringUtils.isNotBlank(lowTags)) {
             patterns.put(Severity.WARNING_LOW, compile(lowTags, caseMode, matcherMode));
+        }
+        if (matcherMode == MatcherMode.REGEXP_MATCH) {
+            patterns.values().forEach(this::validateTaskExpression);
+        }
+    }
+
+    private void validateTaskExpression(final Pattern pattern) {
+        if (pattern != INVALID && pattern.matcher("").groupCount() != TASK_EXPRESSION_GROUPS) {
+            isPatternInvalid = true;
+            errors.append("Task regular expressions must contain exactly two capturing groups: '%s'%n"
+                    .formatted(pattern.pattern()));
         }
     }
 
@@ -252,7 +264,7 @@ class TaskScanner {
             final String line,
             final Severity severity) {
         var matcher = patterns.get(severity).matcher(line);
-        if (matcher.matches() && matcher.groupCount() == 2) {
+        if (matcher.matches() && matcher.groupCount() == TASK_EXPRESSION_GROUPS) {
             var message = StringUtils.defaultString(matcher.group(2)).trim();
             builder.setMessage(Strings.CS.removeStart(message, ":").trim());
 
