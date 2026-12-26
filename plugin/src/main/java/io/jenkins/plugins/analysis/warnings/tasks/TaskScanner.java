@@ -139,11 +139,12 @@ class TaskScanner {
      */
     private Pattern compile(final String tagIdentifiers, final CaseMode caseMode, final MatcherMode matcherMode) {
         try {
-            if (matcherMode == MatcherMode.REGEXP_MATCH) {
-                return Pattern.compile(tagIdentifiers, caseMode == CaseMode.IGNORE_CASE ? Pattern.CASE_INSENSITIVE : 0);
+            var regex = matcherMode == MatcherMode.REGEXP_MATCH ? tagIdentifiers : buildTagRegex(tagIdentifiers);
+            if (caseMode == CaseMode.IGNORE_CASE) {
+                return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
+            } else {
+                return Pattern.compile(regex);
             }
-
-            return compileTagIdentifiers(tagIdentifiers, caseMode);
         } catch (PatternSyntaxException exception) {
             isPatternInvalid = true;
             errors.append("Specified pattern is an invalid regular expression: '%s': '%s'"
@@ -153,7 +154,7 @@ class TaskScanner {
         }
     }
 
-    private Pattern compileTagIdentifiers(final String tagIdentifiers, final CaseMode caseMode) {
+    private String buildTagRegex(final String tagIdentifiers) {
         List<String> regexps = new ArrayList<>();
         for (String tag : splitTags(tagIdentifiers)) {
             var trimmed = tag.trim();
@@ -170,12 +171,7 @@ class TaskScanner {
             }
         }
 
-        var regex = "^.*(" + StringUtils.join(regexps.iterator(), "|") + ")(.*)$";
-        if (caseMode == CaseMode.IGNORE_CASE) {
-            return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
-        } else {
-            return Pattern.compile(regex);
-        }
+        return "^.*(" + StringUtils.join(regexps.iterator(), "|") + ")(.*)$";
     }
 
     private String[] splitTags(final String tagIdentifiers) {
