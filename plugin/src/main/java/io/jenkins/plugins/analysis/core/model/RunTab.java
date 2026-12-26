@@ -164,6 +164,22 @@ public class RunTab extends Tab {
     }
 
     /**
+     * Returns whether the trend of the results can be shown. A trend needs at least two builds with results. The same
+     * history is used as in the default chart of the {@link TrendModel}: the results of all tools, or the results of
+     * the tool if there is only one tool.
+     *
+     * @return {@code true} if the trend can be shown, {@code false} otherwise
+     */
+    @Restricted(NoExternalUse.class)
+    public boolean hasTrend() {
+        var actions = getWarningActions();
+        if (actions.size() == 1) {
+            return actions.get(0).createBuildHistory().hasMultipleResults();
+        }
+        return getObject() instanceof Run<?, ?> run && new CompositeBuildResultsIterable(run).hasMultipleResults();
+    }
+
+    /**
      * Returns the model of the issues page that shows the issues of all warning actions in a table. Stapler
      * resolves this getter before {@link #getDynamic(String)}, so the URL {@code warnings/table} always shows the
      * issues.
