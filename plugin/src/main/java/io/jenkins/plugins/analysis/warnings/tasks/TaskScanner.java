@@ -139,27 +139,7 @@ class TaskScanner {
      */
     private Pattern compile(final String tagIdentifiers, final CaseMode caseMode, final MatcherMode matcherMode) {
         try {
-            if (matcherMode == MatcherMode.REGEXP_MATCH) {
-                return Pattern.compile(tagIdentifiers); // use the tag as such
-            }
-
-            List<String> regexps = new ArrayList<>();
-            for (String tag : splitTags(tagIdentifiers)) {
-                var trimmed = tag.trim();
-                if (StringUtils.isNotBlank(trimmed)) {
-                    var actual = new StringBuilder();
-                    if (Character.isLetterOrDigit(trimmed.charAt(0))) {
-                        actual.append(WORD_BOUNDARY);
-                    }
-                    actual.append(trimmed);
-                    if (Character.isLetterOrDigit(trimmed.charAt(trimmed.length() - 1))) {
-                        actual.append(WORD_BOUNDARY);
-                    }
-                    regexps.add(actual.toString());
-                }
-            }
-
-            var regex = "^.*(" + StringUtils.join(regexps.iterator(), "|") + ")(.*)$";
+            var regex = matcherMode == MatcherMode.REGEXP_MATCH ? tagIdentifiers : buildTagRegex(tagIdentifiers);
             if (caseMode == CaseMode.IGNORE_CASE) {
                 return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
             } else {
@@ -172,6 +152,26 @@ class TaskScanner {
 
             return INVALID;
         }
+    }
+
+    private String buildTagRegex(final String tagIdentifiers) {
+        List<String> regexps = new ArrayList<>();
+        for (String tag : splitTags(tagIdentifiers)) {
+            var trimmed = tag.trim();
+            if (StringUtils.isNotBlank(trimmed)) {
+                var actual = new StringBuilder();
+                if (Character.isLetterOrDigit(trimmed.charAt(0))) {
+                    actual.append(WORD_BOUNDARY);
+                }
+                actual.append(trimmed);
+                if (Character.isLetterOrDigit(trimmed.charAt(trimmed.length() - 1))) {
+                    actual.append(WORD_BOUNDARY);
+                }
+                regexps.add(actual.toString());
+            }
+        }
+
+        return "^.*(" + StringUtils.join(regexps.iterator(), "|") + ")(.*)$";
     }
 
     private String[] splitTags(final String tagIdentifiers) {
