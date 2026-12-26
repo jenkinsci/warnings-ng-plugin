@@ -175,7 +175,7 @@ public class TreeMapModel implements ModelObject {
                 .map(Issue::getId)
                 .collect(Collectors.toSet());
 
-        return new TreeMapChart(report, newIssues);
+        return new TreeMapChart(report, newIssues, baseline);
     }
 
     /**
@@ -187,10 +187,10 @@ public class TreeMapModel implements ModelObject {
         private final Map<String, String> colors;
         private final Node root;
 
-        private TreeMapChart(final Report report, final Set<UUID> newIssues) {
+        private TreeMapChart(final Report report, final Set<UUID> newIssues, final Baseline baseline) {
             severities = SeverityLegend.getLabels();
             colors = SeverityLegend.getColors();
-            root = new Node("", "");
+            root = new Node("", "", baseline);
 
             boolean hasSeveralModules =
                     report.stream().map(Issue::getModuleName).distinct().count() > 1;
@@ -203,7 +203,11 @@ public class TreeMapModel implements ModelObject {
                 }
                 var container = getContainer(issue);
                 node = node.getChild(container, container).add(issue, isNew);
-                node.getChild(issue.getFileName(), issue.getBaseName()).add(issue, isNew);
+                var file =
+                        node.getChild(issue.getFileName(), issue.getBaseName()).add(issue, isNew);
+                if (issue.hasFileName()) {
+                    file.link(issue);
+                }
             }
         }
 
@@ -254,15 +258,19 @@ public class TreeMapModel implements ModelObject {
         private final String label;
         private final int[] counts = new int[SeverityLegend.size()];
         private int numberOfNewIssues;
+        private final Baseline baseline;
+        private final SourceCodeLink sourceCodeLink;
         private final Map<String, Node> children = new TreeMap<>();
 
-        private Node(final String name, final String label) {
+        private Node(final String name, final String label, final Baseline baseline) {
             this.name = name;
             this.label = label;
+            this.baseline = baseline;
+            sourceCodeLink = new SourceCodeLink(baseline);
         }
 
         private Node getChild(final String childName, final String childLabel) {
-            return children.computeIfAbsent(childName, key -> new Node(childName, childLabel));
+            return children.computeIfAbsent(childName, key -> new Node(childName, childLabel, baseline));
         }
 
         private Node add(final Issue issue, final boolean isNew) {
@@ -271,6 +279,20 @@ public class TreeMapModel implements ModelObject {
                 numberOfNewIssues++;
             }
             return this;
+        }
+
+        private void link(final Issue issue) {
+            sourceCodeLink.add(issue);
+        }
+
+        /**
+         * Returns the URL of the source code of a file, relative to the treemap page. The source code view shows all
+         * issues of the selected baseline, the issue with the highest severity is selected.
+         *
+         * @return the URL of the source code, or an empty string if this element is not a file
+         */
+        public String getUrl() {
+            return sourceCodeLink.getUrl();
         }
 
         /**

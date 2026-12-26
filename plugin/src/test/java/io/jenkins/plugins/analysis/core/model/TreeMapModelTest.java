@@ -74,6 +74,47 @@ class TreeMapModelTest {
     }
 
     /**
+     * Verifies that the files link to the source code of the file: the issue with the highest severity is selected.
+     * All other elements have no link.
+     */
+    @Test
+    void shouldLinkFilesToSourceCode() {
+        var report = createReport();
+        var model = createModel(createAction(CHECKSTYLE, report, report));
+
+        var root = model.createTreeMap("{}").getRoot();
+
+        assertThat(root).hasUrl("");
+        assertThat(root.getChildren()).extracting(Node::getUrl).containsOnly("");
+        assertThat(root.getChildren().get(0).getChildren())
+                .extracting(Node::getUrl)
+                .containsExactly(
+                        "../table/source." + report.get(0).getId() + "/?show=all&severity=low&baseline=all",
+                        "../table/source." + report.get(2).getId() + "/?show=all&severity=low&baseline=all");
+
+        var newIssues = model.createTreeMap("{\"baseline\": \"new\"}").getRoot();
+        assertThat(newIssues.getChildren().get(0).getChildren().get(0).getUrl()).endsWith("&baseline=new");
+    }
+
+    /**
+     * Verifies that there is no link to the source code if an issue has no file.
+     */
+    @Test
+    void shouldNotLinkIssuesWithoutFile() {
+        try (var builder = new IssueBuilder()) {
+            var report = new Report();
+            report.add(builder.setPackageName(PACKAGE_A).build());
+
+            var root = createModel(createAction(CHECKSTYLE, report, new Report()))
+                    .createTreeMap("{}")
+                    .getRoot();
+
+            var file = root.getChildren().get(0).getChildren().get(0);
+            assertThat(file).hasTotal(1).hasUrl("");
+        }
+    }
+
+    /**
      * Verifies that the folder of the affected file is used if an issue has no package.
      */
     @Test
