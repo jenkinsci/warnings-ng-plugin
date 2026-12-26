@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
-import org.apache.commons.lang3.StringUtils;
 import org.kohsuke.stapler.bind.JavaScriptMethod;
 import tools.jackson.databind.ObjectMapper;
 
@@ -360,15 +359,14 @@ public class HotspotsModel implements ModelObject {
             severities = SeverityLegend.getLabels();
             colors = SeverityLegend.getColors();
 
-            // The source code view shows all issues of the file that are part of the hotspot
-            var query = grouping == Grouping.FILE
-                    ? "?show=all&severity=low&baseline=" + baseline.getId()
-                    : StringUtils.EMPTY;
             Map<String, Hotspot> elements = new HashMap<>();
             for (Issue issue : report) {
-                elements.computeIfAbsent(
-                                grouping.getProperty(issue), name -> new Hotspot(name, grouping.getLabel(issue), query))
-                        .add(issue);
+                var hotspot = elements.computeIfAbsent(
+                        grouping.getProperty(issue), name -> new Hotspot(name, grouping.getLabel(issue), baseline));
+                hotspot.add(issue);
+                if (grouping == Grouping.FILE) {
+                    hotspot.link(issue);
+                }
             }
             var sorted = elements.values().stream()
                     .sorted(Comparator.comparingInt(Hotspot::getTotal)
@@ -447,14 +445,10 @@ public class HotspotsModel implements ModelObject {
      */
     @SuppressWarnings("PMD.DataClass")
     public static final class Hotspot {
-        private static final String SOURCE_URL = "../table/source.";
-
         private final String name;
         private final String label;
         private final int[] counts = new int[SeverityLegend.size()];
-        private final String query;
-        private String url = StringUtils.EMPTY;
-        private int linkedSeverity = SeverityLegend.size(); // index in the legend: the lower, the more severe
+        private final SourceCodeLink sourceCodeLink;
 
         /**
          * Creates a new hotspot.
@@ -463,23 +457,21 @@ public class HotspotsModel implements ModelObject {
          *         the name of the element
          * @param label
          *         the short label of the element
-         * @param query
-         *         the query of the URL of the details (with the settings of the source code view), or an empty string
-         *         if the hotspot has no details
+         * @param baseline
+         *         the baseline of the issues that should be shown in the source code view
          */
-        private Hotspot(final String name, final String label, final String query) {
+        private Hotspot(final String name, final String label, final Baseline baseline) {
             this.name = name;
             this.label = label;
-            this.query = query;
+            sourceCodeLink = new SourceCodeLink(baseline);
         }
 
         private void add(final Issue issue) {
-            int severity = SeverityLegend.indexOf(issue.getSeverity());
-            counts[severity]++;
-            if (!query.isEmpty() && severity < linkedSeverity) {
-                url = SOURCE_URL + issue.getId() + "/" + query;
-                linkedSeverity = severity;
-            }
+            counts[SeverityLegend.indexOf(issue.getSeverity())]++;
+        }
+
+        private void link(final Issue issue) {
+            sourceCodeLink.add(issue);
         }
 
         /**
@@ -491,7 +483,7 @@ public class HotspotsModel implements ModelObject {
          * @return the URL of the details, or an empty string if there are no details
          */
         public String getUrl() {
-            return url;
+            return sourceCodeLink.getUrl();
         }
 
         /**

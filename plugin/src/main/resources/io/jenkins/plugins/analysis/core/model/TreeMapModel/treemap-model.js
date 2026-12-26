@@ -1,8 +1,9 @@
-/* global jQuery3, proxy, echarts, WarningsCharts */
+/* global jQuery3, proxy, echarts, echartsJenkinsApi, WarningsCharts */
 
 (function ($) {
     const CHART_ID = 'wng-treemap-chart';
     const EMPTY_ID = 'wng-treemap-empty';
+    const DETAILS_ID = 'wng-treemap-details';
     const TOOL_SELECTOR = '#wng-treemap-tool';
     const BASELINE_SELECTOR = '#wng-treemap-baseline';
     const COLOR_SELECTOR = '#wng-treemap-color';
@@ -154,12 +155,19 @@
         };
     }
 
+    // Only files have a link to the source code, see TreeMapModel
+    function getDetails(data) {
+        const node = data.node;
+        return node.url ? {name: node.label, url: node.url, tooltip: node.name} : undefined;
+    }
+
     function renderTreeMap() {
         const model = currentModel;
         const element = document.getElementById(CHART_ID);
         const isEmpty = model.root.total === 0;
         $('#' + EMPTY_ID).toggleClass(HIDDEN_CLASS, !isEmpty);
         $(element).toggleClass(HIDDEN_CLASS, isEmpty);
+        $('#' + DETAILS_ID).toggleClass(HIDDEN_CLASS, isEmpty);
         if (isEmpty) {
             return;
         }
@@ -202,6 +210,7 @@
                 data: model.root.children.map(child => toTreeMapData(child, colorize))
             }]
         }, true);
+        echartsJenkinsApi.showTreeMapDetailsLink(chart, DETAILS_ID, getDetails);
         chart.resize();
     }
 
