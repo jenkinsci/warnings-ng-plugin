@@ -24,9 +24,12 @@
       <l:task title="${%Overview}"
               icon="symbol-grid-outline plugin-ionicons-api"
               href="${tabUrl + '/overview'}"/>
-      <l:task title="${%Trend}"
-              icon="symbol-trending-up-outline plugin-ionicons-api"
-              href="${tabUrl + '/trend'}"/>
+      <!-- A trend needs at least two builds with results. -->
+      <j:if test="${tab.hasTrend()}">
+        <l:task title="${%Trend}"
+                icon="symbol-trending-up-outline plugin-ionicons-api"
+                href="${tabUrl + '/trend'}"/>
+      </j:if>
       <l:task title="${%Treemap}"
               icon="symbol-apps-outline plugin-ionicons-api"
               href="${tabUrl + '/treemap'}"/>
