@@ -34,6 +34,22 @@ class TaskScannerTest extends ResourceTest {
     private static final IssueBuilder ISSUE_BUILDER = new IssueBuilder();
 
     @Test
+    void shouldMatchTaskTagsLiterallyInStringMode() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("[TODO], FIX.ME")
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(
+                        Stream.of("// [TODO]: first", "// FIXxME: ignore", "// FIX.ME: second")
+                                .iterator(),
+                        ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(2);
+        assertThat(tasks.get(0)).hasType("[TODO]").hasMessage("first");
+        assertThat(tasks.get(1)).hasType("FIX.ME").hasMessage("second");
+    }
+
+    @Test
     void shouldReportFileExceptionError() {
         var scanner = new TaskScannerBuilder().build();
 
