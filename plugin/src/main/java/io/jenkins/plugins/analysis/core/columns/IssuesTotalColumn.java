@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 import jenkins.model.GlobalConfiguration;
 import jenkins.model.Jenkins;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
@@ -209,23 +210,23 @@ public class IssuesTotalColumn extends ListViewColumn {
 
         String[] selectedIds = ToolSelection.getIds(tools);
         if (selectedIds.length == 1 && selectTools) {
-            var selectedId = selectedIds[0];
-            if (actualIds.contains(selectedId)) {
-                //noinspection OptionalGetWithoutIsPresent
-                var result = actions.stream()
-                        .filter(action -> action.getId().equals(selectedId))
-                        .findFirst()
-                        .get(); // We are sure it contains the selected id
-                return type.getUrl(result.getOwner().getNumber() + "/" + result.getUrlName());
+            var selectedResult = actions.stream()
+                    .filter(action -> Strings.CI.equals(action.getId(), selectedIds[0]))
+                    .findFirst();
+            if (selectedResult.isPresent()) {
+                return createUrl(selectedResult.get());
             }
         }
 
         if (actualIds.size() == 1) {
-            var result = actions.iterator().next();
-            return type.getUrl(result.getOwner().getNumber() + "/" + result.getUrlName());
+            return createUrl(actions.iterator().next());
         }
 
         return StringUtils.EMPTY;
+    }
+
+    private String createUrl(final ResultAction result) {
+        return type.getUrl(result.getOwner().getNumber() + "/" + result.getUrlName());
     }
 
     private static WarningsAppearanceConfiguration getConfiguration(final JenkinsFacade jenkins) {
