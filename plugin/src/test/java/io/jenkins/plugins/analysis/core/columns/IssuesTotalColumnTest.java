@@ -26,6 +26,10 @@ import org.junitpioneer.jupiter.Issue;
  */
 class IssuesTotalColumnTest {
     private static final String NAME = "My Column";
+    private static final String JAVA_ID = "java";
+    private static final String JAVA_NAME = "Java";
+    private static final String JAVADOC_ID = "javadoc-warnings";
+    private static final String JAVADOC_NAME = "JavaDoc";
 
     @Test
     void shouldShowNoResultIfBuild() {
@@ -157,6 +161,46 @@ class IssuesTotalColumnTest {
     }
 
     @Test
+    void shouldNotSelectToolsThatContainTheSelectedId() {
+        var column = createColumn();
+        column.setSelectTools(true);
+        column.setTools(Collections.singletonList(createTool(JAVA_ID)));
+
+        Job<?, ?> job =
+                createJobWithActions(createAction(JAVA_ID, JAVA_NAME, 1), createAction(JAVADOC_ID, JAVADOC_NAME, 2));
+        var javaDescription = new AnalysisResultDescription("java.png", JAVA_NAME, 1, "0/" + JAVA_ID);
+
+        assertThat(column.getTotal(job)).hasValue(1);
+        assertThat(column.getDetails(job)).containsExactly(javaDescription);
+        assertThat(column.getUrl(job)).isEqualTo("0/" + JAVA_ID);
+
+        column.setTools(Collections.singletonList(createTool("JAVA")));
+
+        assertThat(column.getTotal(job)).hasValue(1);
+        assertThat(column.getDetails(job)).containsExactly(javaDescription);
+    }
+
+    @Test
+    void shouldShowTotalOfToolsWithSimilarIds() {
+        var column = createColumn();
+        column.setSelectTools(true);
+        column.setTools(Arrays.asList(createTool(JAVA_ID), createTool(JAVADOC_ID)));
+
+        Job<?, ?> job =
+                createJobWithActions(createAction(JAVA_ID, JAVA_NAME, 1), createAction(JAVADOC_ID, JAVADOC_NAME, 2));
+
+        assertThat(column.getTotal(job)).hasValue(1 + 2);
+
+        column.setTools(Collections.singletonList(createTool(JAVADOC_ID)));
+
+        assertThat(column.getTotal(job)).hasValue(2);
+
+        column.setSelectTools(false);
+
+        assertThat(column.getTotal(job)).hasValue(1 + 2);
+    }
+
+    @Test
     void shouldLinkToAllWhenSelectingTotalIssues() {
         var column = createColumn();
         column.setSelectTools(false);
@@ -208,6 +252,8 @@ class IssuesTotalColumnTest {
         LabelProviderFactory labelProviderFactory = mock(LabelProviderFactory.class);
         registerTool(labelProviderFactory, CHECK_STYLE_ID, CHECK_STYLE_NAME);
         registerTool(labelProviderFactory, SPOT_BUGS_ID, SPOT_BUGS_NAME);
+        registerTool(labelProviderFactory, JAVA_ID, JAVA_NAME);
+        registerTool(labelProviderFactory, JAVADOC_ID, JAVADOC_NAME);
         column.setLabelProviderFactory(labelProviderFactory);
         return column;
     }
