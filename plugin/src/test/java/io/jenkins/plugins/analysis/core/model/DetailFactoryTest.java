@@ -43,6 +43,28 @@ class DetailFactoryTest {
     private static final String TOOL_ID = "spotbugs";
 
     @Test
+    void shouldFilterCollidingPropertyValuesIndependently() {
+        var report = new Report();
+        try (var builder = new IssueBuilder()) {
+            report.add(builder.setCategory("Aa").setMessage("first").build());
+            report.add(builder.setCategory("BB").setMessage("second").build());
+        }
+        var empty = new Report();
+        var details = createTrendDetails(
+                "category." + PropertyLink.encode("Aa"),
+                createResult(),
+                report,
+                empty,
+                empty,
+                empty,
+                createParent(),
+                IssuesDetail.class);
+
+        assertThat(details.getIssues()).hasSize(1);
+        assertThat(details.getIssues().get(0)).hasCategory("Aa");
+    }
+
+    @Test
     @SuppressWarnings("checkstyle:LambdaBodyLength")
     void shouldThrowExceptionIfLinkIsNotFound() {
         assertThatExceptionOfType(NoSuchElementException.class)

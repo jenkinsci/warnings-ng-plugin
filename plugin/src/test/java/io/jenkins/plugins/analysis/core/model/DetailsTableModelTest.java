@@ -190,7 +190,7 @@ class DetailsTableModelTest extends AbstractDetailsModelTest {
             var issue = builder.build();
             var model = createRow(issue);
             assertThat(model.formatProperty("category", issue.getCategory()))
-                    .isEqualTo("<a href=\"category.0/\">-</a>");
+                    .isEqualTo("<a href=\"category.~/\">-</a>");
         }
     }
 

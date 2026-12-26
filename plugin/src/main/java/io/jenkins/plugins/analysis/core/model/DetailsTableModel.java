@@ -293,7 +293,7 @@ public abstract class DetailsTableModel extends TableModel {
             if (StringUtils.isBlank(value)) {
                 renderedValue = "-";
             }
-            return "<a href=\"%s.%d/\">%s</a>".formatted(property, value.hashCode(), renderedValue);
+            return "<a href=\"%s.%s/\">%s</a>".formatted(property, PropertyLink.encode(value), renderedValue);
         }
 
         /**

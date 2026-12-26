@@ -300,8 +300,7 @@ public class DetailFactory {
     }
 
     private Predicate<Issue> createPropertyFilter(final String plainLink, final String property) {
-        return issue -> plainLink.equals(
-                String.valueOf(Issue.getPropertyValueAsString(issue, property).hashCode()));
+        return issue -> PropertyLink.matches(plainLink, Issue.getPropertyValueAsString(issue, property));
     }
 
     @SuppressFBWarnings(value = "UNSAFE_HASH_EQUALS", justification = "Hashcode is used as URL")
@@ -310,7 +309,7 @@ public class DetailFactory {
         if (ORIGIN_PROPERTY.equals(property)) {
             var factory = createFactory();
             for (String origin : origins) {
-                if (String.valueOf(origin.hashCode()).equals(originHash)) {
+                if (PropertyLink.matches(originHash, origin)) {
                     return factory.create(origin).getName();
                 }
             }
