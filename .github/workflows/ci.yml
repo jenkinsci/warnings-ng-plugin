@@ -17,6 +17,9 @@ jobs:
 
     runs-on: ${{ matrix.platform }}
     name: on ${{ matrix.platform }} with JDK ${{ matrix.jdk }}
+    permissions:
+      contents: read
+      actions: write
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -26,8 +29,47 @@ jobs:
           distribution: 'temurin'
           java-version: '${{ matrix.jdk }}'
           check-latest: true
-          cache: 'maven'
+      - name: Restore Maven repository and wrapper
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
       - name: Build with Maven
         env:
           BROWSER: chrome-container
         run: ${{ runner.os == 'Windows' && './mvnw.cmd' || './mvnw' }} -V --color always -ntp clean verify '-Djenkins.test.timeout=5000' '-Dgpg.skip' -Pno-ui-tests
+      - name: Save Maven repository and wrapper
+        id: maven-save
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
+      - name: Delete older Maven caches of main
+        if: steps.maven-save.conclusion == 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ steps.maven-cache.outputs.cache-primary-key }}
+          PREFIX: maven-${{ runner.os }}-
+        run: |
+          # Delete the caches of the same OS on main that are older than the cache saved above
+          caches=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/main&key=$PREFIX&per_page=100" \
+            --jq '.actions_caches[] | [.id, .key, .created_at] | @tsv')
+          saved=$(awk -F'\t' -v key="$KEY" '$2 == key { print $3 }' <<< "$caches" | sort | tail -n 1)
+          if [ -z "$saved" ]; then
+            echo "Cache $KEY not found, skipping cleanup"
+            exit 0
+          fi
+          awk -F'\t' -v saved="$saved" -v key="$KEY" '$2 != key && $3 < saved { print $1 " " $2 }' <<< "$caches" \
+            | while read -r id key; do
+              echo "Deleting cache $key ($id)"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" || true
+            done
