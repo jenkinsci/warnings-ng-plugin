@@ -119,7 +119,7 @@ public class AnalysisResult extends PageObject {
     public void openTab(final Tab tab) {
         open();
 
-        WebElement tabElement = getElement(By.id("tab-details")).findElement(tab.getXpath());
+        WebElement tabElement = waitFor(By.id("tab-details")).findElement(tab.getXpath());
         tabElement.click();
     }
 
