@@ -40,7 +40,7 @@ class RunTabITest extends IntegrationTestWithJenkinsPerSuite {
                 "warnings/source.00000000-0000-0000-0000-000000000000",
                 "warnings/source.00000000-0000-0000-0000-000000000000/"
             })
-    @Issue("jenkinsci/jenkins#27745")
+    @Issue("https://github.com/jenkinsci/jenkins/issues/27745")
     void shouldRedirectToIssuesPageIfRunHasNoSuchIssue(final String page) throws IOException, SAXException {
         Run<?, ?> run = buildSuccessfully(createFreeStyleProject());
 
