@@ -50,18 +50,34 @@ class TaskScannerTest extends ResourceTest {
                 .hasSeverity(Severity.WARNING_NORMAL)
                 .hasType("TODO")
                 .hasMessage("fix");
-        assertThat(scanner.getTaskTags().lines().count()).isEqualTo(2);
+        assertThat(scanner.getTaskTags()).hasLineCount(2);
     }
 
     @Test
-    void shouldAllowCommaInRegularExpressions() {
+    void shouldNotRegisterAnyEmptyTagLists() {
         var scanner = new TaskScannerBuilder()
-                .setHighTasks(".*(,)(.*)")
+                .setHighTasks(" , , ")
+                .setNormalTasks(",")
+                .setLowTasks(",,")
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build();
+
+        assertThat(scanner.getTaskTags()).isEqualTo("No task tags have been defined. Configuration Error?\n");
+        assertThat(scanner.scanTasks(Stream.of("// ordinary line").iterator(), ISSUE_BUILDER))
+                .hasSize(0);
+    }
+
+    @Test
+    void shouldRegisterCommaAsRegularExpression() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(",")
                 .setMatcherMode(MatcherMode.REGEXP_MATCH)
                 .build();
 
-        assertThat(scanner.scanTasks(Stream.of("a,b").iterator(), ISSUE_BUILDER))
-                .hasSize(1);
+        assertThat(scanner.getTaskTags())
+                .hasLineCount(2)
+                .contains(",")
+                .startsWith("Using the following tasks patterns:");
     }
 
     @Test
