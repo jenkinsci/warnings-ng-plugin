@@ -55,7 +55,8 @@ class TaskScannerTest extends ResourceTest {
                 .setCaseMode(CaseMode.CASE_SENSITIVE)
                 .setMatcherMode(MatcherMode.REGEXP_MATCH)
                 .build();
-        var tasks = scanner.scanTasks(Stream.of("// todo: fix", "// TODO: later").iterator(), ISSUE_BUILDER);
+        var tasks =
+                scanner.scanTasks(Stream.of("// todo: fix", "// TODO: later").iterator(), ISSUE_BUILDER);
 
         assertThat(tasks).hasSize(1);
         assertThat(tasks.get(0)).hasType("TODO").hasMessage("later");
