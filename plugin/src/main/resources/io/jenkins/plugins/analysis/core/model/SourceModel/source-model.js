@@ -52,7 +52,12 @@
   }
 
   function getSelectedId() {
-    return decodeURIComponent(window.location.hash.substring(1));
+    try {
+      return decodeURIComponent(window.location.hash.substring(1));
+    } catch (error) {
+      // A malformed URL fragment cannot identify an issue marker.
+      return null;
+    }
   }
 
   function getRank(severity) {
