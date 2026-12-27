@@ -14,6 +14,7 @@ import io.jenkins.plugins.util.GlobalConfigurationFacade;
 import io.jenkins.plugins.util.JenkinsFacade;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Locale;
 import jenkins.model.GlobalConfiguration;
 import jenkins.model.Jenkins;
 import org.junit.jupiter.api.Test;
@@ -240,6 +241,23 @@ class IssuesTotalColumnTest {
 
         column.setType(StatisticProperties.FIXED);
         verifyUrlOfChecksStyleAndSpotBugs(column, "/fixed");
+    }
+
+    @Test
+    void shouldLinkToSelectedToolIfCaseOfIdDiffers() {
+        var column = createColumn();
+        column.setSelectTools(true);
+        column.setTools(Collections.singletonList(createTool(SPOT_BUGS_ID.toUpperCase(Locale.ENGLISH))));
+
+        Job<?, ?> job = createJobWithActions(
+                createAction(CHECK_STYLE_ID, CHECK_STYLE_NAME, 1), createAction(SPOT_BUGS_ID, SPOT_BUGS_NAME, 2));
+
+        assertThat(column.getTotal(job)).hasValue(2);
+        assertThat(column.getUrl(job)).isEqualTo("0/" + SPOT_BUGS_ID);
+
+        column.setType(StatisticProperties.NEW);
+
+        assertThat(column.getUrl(job)).isEqualTo("0/" + SPOT_BUGS_ID + "/new");
     }
 
     private IssuesTotalColumn createColumn() {
