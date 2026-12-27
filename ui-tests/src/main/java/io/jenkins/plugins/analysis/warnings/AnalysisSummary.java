@@ -46,7 +46,7 @@ public final class AnalysisSummary extends PageObject {
 
         this.id = id;
 
-        summary = getElement(By.id(id + "-summary"));
+        summary = waitFor(By.id(id + "-summary"));
         titleElement = summary.findElement(By.id(id + "-title"));
 
         infoElement = summary.findElement(By.className("fa-image-button"));
