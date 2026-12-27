@@ -2,9 +2,17 @@ package io.jenkins.plugins.analysis.core.model;
 
 import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
 
+import hudson.model.Result;
 import hudson.model.Run;
+import hudson.model.User;
 import io.jenkins.plugins.analysis.core.testutil.IntegrationTestWithJenkinsPerSuite;
+import io.jenkins.plugins.analysis.warnings.Eclipse;
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import jenkins.model.experimentalflags.UserExperimentalFlagsProperty;
+import org.htmlunit.html.DomElement;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junitpioneer.jupiter.Issue;
@@ -42,6 +50,45 @@ class RunTabITest extends IntegrationTestWithJenkinsPerSuite {
             assertThat(response.getStatusCode()).isEqualTo(200);
             assertThat(response.getWebRequest().getUrl().toString())
                     .endsWith(run.getUrl() + RunTab.URL + "/" + IssuesPageModel.URL + "/");
+        }
+    }
+
+    /**
+     * Verifies that the side panel links to the trend as soon as two builds have results.
+     *
+     * @throws IOException
+     *         if the page could not be requested
+     * @throws SAXException
+     *         if the page could not be parsed
+     */
+    @Test
+    void shouldShowTrendLinkIfTwoBuildsHaveResults() throws IOException, SAXException {
+        var project = createFreeStyleProject();
+        createFileInWorkspace(project, "eclipse-issues.txt", "");
+        enableWarnings(project, configurePattern(new Eclipse()));
+        Run<?, ?> first = buildWithResult(project, Result.SUCCESS);
+        Run<?, ?> second = buildWithResult(project, Result.SUCCESS);
+
+        assertThat(getLinks(first))
+                .anyMatch(link -> link.endsWith("/treemap"))
+                .noneMatch(link -> link.endsWith("/trend"));
+        assertThat(getLinks(second))
+                .anyMatch(link -> link.endsWith("/treemap"))
+                .anyMatch(link -> link.endsWith("/trend"));
+    }
+
+    private List<String> getLinks(final Run<?, ?> run) throws IOException, SAXException {
+        var jenkins = getJenkins();
+        jenkins.jenkins.setSecurityRealm(jenkins.createDummySecurityRealm());
+        User.getById("alice", true)
+                .addProperty(new UserExperimentalFlagsProperty(Map.of("new-build-page.flag", "true")));
+
+        try (var webClient =
+                jenkins.createWebClient().withJavaScriptEnabled(false).withBasicCredentials("alice")) {
+            return webClient.goTo(run.getUrl() + "warnings/overview").querySelectorAll("#side-panel a").stream()
+                    .map(DomElement.class::cast)
+                    .map(link -> link.getAttribute("href"))
+                    .toList();
         }
     }
 }

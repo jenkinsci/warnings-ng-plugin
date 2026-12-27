@@ -72,6 +72,12 @@
         <version>2.3.8-1673.vf661a_d2c895c</version>
         <classifier>tests</classifier>
       </dependency>
+      <!-- Minimum version that provides the details link of the treemap -->
+      <dependency>
+        <groupId>io.jenkins.plugins</groupId>
+        <artifactId>echarts-api</artifactId>
+        <version>6.1.0-1400.va_e72464c2d40</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 
