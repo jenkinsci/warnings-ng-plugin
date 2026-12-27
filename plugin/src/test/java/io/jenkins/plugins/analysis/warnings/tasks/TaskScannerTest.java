@@ -49,6 +49,19 @@ class TaskScannerTest extends ResourceTest {
     }
 
     @Test
+    void shouldRespectCaseSensitiveRegularExpressions() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(".*(TODO)(.*)")
+                .setCaseMode(CaseMode.CASE_SENSITIVE)
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build();
+        var tasks = scanner.scanTasks(Stream.of("// todo: fix", "// TODO: later").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("TODO").hasMessage("later");
+    }
+
+    @Test
     void shouldReportFileExceptionError() {
         var scanner = new TaskScannerBuilder().build();
 
