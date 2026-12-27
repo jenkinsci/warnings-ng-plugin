@@ -179,7 +179,7 @@ class TaskScanner {
             }
         } catch (PatternSyntaxException exception) {
             isPatternInvalid = true;
-            errors.append("Specified pattern is an invalid regular expression: '%s': '%s'"
+            errors.append("Specified pattern is an invalid regular expression: '%s': '%s'%n"
                     .formatted(tagIdentifiers, exception.getMessage()));
 
             return INVALID;
