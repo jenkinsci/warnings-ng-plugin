@@ -19,6 +19,8 @@ import java.util.Iterator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests the class {@link TaskScanner}.
@@ -32,6 +34,18 @@ class TaskScannerTest extends ResourceTest {
     private static final String PRIORITY_NORMAL_MESSAGE = "here we have a task with priority NORMAL";
     private static final String FILE_WITH_TASKS = "file-with-tasks.txt";
     private static final IssueBuilder ISSUE_BUILDER = new IssueBuilder();
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TODO.*", "(TODO).*", "(TODO)(.*)(extra)?"})
+    void shouldRejectRegularExpressionsWithoutTwoCaptureGroups(final String pattern) {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(pattern)
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build();
+
+        assertThat(scanner.isInvalidPattern()).isTrue();
+        assertThat(scanner.getErrors()).contains("exactly two capturing groups");
+    }
 
     @Test
     void shouldMatchTaskTagsLiterallyInStringMode() {
