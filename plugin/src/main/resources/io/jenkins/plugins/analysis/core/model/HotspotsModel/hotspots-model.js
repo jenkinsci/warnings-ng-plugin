@@ -32,11 +32,15 @@
     let latestRequest = 0;
 
     function getNumberOfHotspots() {
-        const parsed = parseInt($(TOP_SELECTOR).val(), 10);
-        if (isNaN(parsed)) {
-            return DEFAULT_HOTSPOTS;
-        }
-        return Math.max(MIN_HOTSPOTS, Math.min(MAX_HOTSPOTS, parsed));
+        const input = $(TOP_SELECTOR);
+        const value = input.val();
+        const parsed = value === '' ? NaN : Number(value);
+        const count = Number.isFinite(parsed)
+            ? Math.max(MIN_HOTSPOTS, Math.min(MAX_HOTSPOTS, Math.trunc(parsed)))
+            : DEFAULT_HOTSPOTS;
+        // Keep the displayed value consistent with the value sent to the server.
+        input.val(count);
+        return count;
     }
 
     function initializeControls() {
