@@ -34,16 +34,12 @@ class AgentScannerTest extends SerializableTest<AgentScanner> {
     @Test
     void shouldReportInvalidPatternBeforeScanningFiles() {
         var scanner = new AgentScanner(
-                ".*(TODO)(.*)",
-                "TODO.*",
-                "",
-                CaseMode.CASE_SENSITIVE,
-                MatcherMode.REGEXP_MATCH,
-                "**/*",
-                "",
-                "utf-8");
-        var report = scanner.invoke(getResourceAsFile("RAC.CharacterConsts-UTF8-BOM.pas")
-                .getParent().toFile(), null);
+                ".*(TODO)(.*)", "TODO.*", "", CaseMode.CASE_SENSITIVE, MatcherMode.REGEXP_MATCH, "**/*", "", "utf-8");
+        var report = scanner.invoke(
+                getResourceAsFile("RAC.CharacterConsts-UTF8-BOM.pas")
+                        .getParent()
+                        .toFile(),
+                null);
 
         assertThat(report).hasSize(0);
         assertThat(report.getErrorMessages()).hasSize(1);
