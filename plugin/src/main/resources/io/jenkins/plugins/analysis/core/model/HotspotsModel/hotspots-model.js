@@ -174,6 +174,7 @@
 
     function render() {
         const configuration = readConfiguration();
+        $(TOP_SELECTOR).val(configuration.numberOfHotspots); // the value might have been limited
         persistConfiguration(configuration);
         const request = ++latestRequest;
         proxy.getHotspots(JSON.stringify(configuration), function (t) {

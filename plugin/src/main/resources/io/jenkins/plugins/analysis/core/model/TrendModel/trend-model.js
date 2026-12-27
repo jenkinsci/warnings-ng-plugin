@@ -166,6 +166,7 @@
     function renderTrendChart() {
         fitChartToViewport();
         const configuration = readConfiguration();
+        $(BUILDS_SELECTOR).val(configuration.numberOfBuilds); // the value might have been limited
         persistConfiguration(configuration);
         const request = ++latestTrendRequest;
         proxy.getTrendChart(JSON.stringify(configuration), function (t) {
