@@ -34,6 +34,22 @@ class TaskScannerTest extends ResourceTest {
     private static final IssueBuilder ISSUE_BUILDER = new IssueBuilder();
 
     @Test
+    void shouldMatchTaskTagsLiterallyInStringMode() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("[TODO], FIX.ME")
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(
+                        Stream.of("// [TODO]: first", "// FIXxME: ignore", "// FIX.ME: second")
+                                .iterator(),
+                        ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(2);
+        assertThat(tasks.get(0)).hasType("[TODO]").hasMessage("first");
+        assertThat(tasks.get(1)).hasType("FIX.ME").hasMessage("second");
+    }
+
+    @Test
     void shouldRespectCaseModeForRegularExpressions() {
         var scanner = new TaskScannerBuilder()
                 .setHighTasks(".*(TODO)(.*)")
@@ -60,6 +76,61 @@ class TaskScannerTest extends ResourceTest {
 
         assertThat(tasks).hasSize(1);
         assertThat(tasks.get(0)).hasType("TODO").hasMessage("later");
+    }
+
+    @Test
+    void shouldFindTagsWithUmlautsAtWordBoundaries() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("\u00c4NDERN, MEN\u00dc")
+                .setCaseMode(CaseMode.CASE_SENSITIVE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(
+                        Stream.of("// \u00c4NDERN: first", "// MEN\u00dc: second", "// \u00e4ndern: other case")
+                                .iterator(),
+                        ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(2);
+        assertThat(tasks.get(0)).hasType("\u00c4NDERN").hasMessage("first");
+        assertThat(tasks.get(1)).hasType("MEN\u00dc").hasMessage("second");
+    }
+
+    @Test
+    void shouldNotFindTagsWithinWordsThatContainUmlauts() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("TODO")
+                .setCaseMode(CaseMode.CASE_SENSITIVE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(Stream.of("// \u00dcTODO", "// TODO\u00dc").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).isEmpty();
+    }
+
+    @Test
+    void shouldIgnoreCaseOfUmlautsInTags() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("\u00c4NDERN")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(Stream.of("// \u00e4ndern: text").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("\u00c4NDERN").hasMessage("text");
+    }
+
+    @Test
+    void shouldIgnoreCaseOfUmlautsInRegularExpressions() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("^.*(\u00c4NDERN)(.*)$")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build()
+                .scanTasks(Stream.of("// \u00e4ndern: text").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("\u00c4NDERN").hasMessage("text");
     }
 
     @Test
