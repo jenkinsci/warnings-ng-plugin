@@ -140,11 +140,7 @@ class TaskScanner {
     private Pattern compile(final String tagIdentifiers, final CaseMode caseMode, final MatcherMode matcherMode) {
         try {
             var regex = matcherMode == MatcherMode.REGEXP_MATCH ? tagIdentifiers : buildTagRegex(tagIdentifiers);
-            if (caseMode == CaseMode.IGNORE_CASE) {
-                return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
-            } else {
-                return Pattern.compile(regex);
-            }
+            return Pattern.compile(regex, getFlags(caseMode, matcherMode));
         } catch (PatternSyntaxException exception) {
             isPatternInvalid = true;
             errors.append("Specified pattern is an invalid regular expression: '%s': '%s'"
@@ -152,6 +148,17 @@ class TaskScanner {
 
             return INVALID;
         }
+    }
+
+    private int getFlags(final CaseMode caseMode, final MatcherMode matcherMode) {
+        int flags = 0;
+        if (caseMode == CaseMode.IGNORE_CASE) {
+            flags |= Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
+        }
+        if (matcherMode == MatcherMode.STRING_MATCH) {
+            flags |= Pattern.UNICODE_CHARACTER_CLASS; // otherwise, \b detects ASCII characters only
+        }
+        return flags;
     }
 
     private String buildTagRegex(final String tagIdentifiers) {

@@ -63,6 +63,61 @@ class TaskScannerTest extends ResourceTest {
     }
 
     @Test
+    void shouldFindTagsWithUmlautsAtWordBoundaries() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("\u00c4NDERN, MEN\u00dc")
+                .setCaseMode(CaseMode.CASE_SENSITIVE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(
+                        Stream.of("// \u00c4NDERN: first", "// MEN\u00dc: second", "// \u00e4ndern: other case")
+                                .iterator(),
+                        ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(2);
+        assertThat(tasks.get(0)).hasType("\u00c4NDERN").hasMessage("first");
+        assertThat(tasks.get(1)).hasType("MEN\u00dc").hasMessage("second");
+    }
+
+    @Test
+    void shouldNotFindTagsWithinWordsThatContainUmlauts() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("TODO")
+                .setCaseMode(CaseMode.CASE_SENSITIVE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(Stream.of("// \u00dcTODO", "// TODO\u00dc").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).isEmpty();
+    }
+
+    @Test
+    void shouldIgnoreCaseOfUmlautsInTags() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("\u00c4NDERN")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(Stream.of("// \u00e4ndern: text").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("\u00c4NDERN").hasMessage("text");
+    }
+
+    @Test
+    void shouldIgnoreCaseOfUmlautsInRegularExpressions() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("^.*(\u00c4NDERN)(.*)$")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build()
+                .scanTasks(Stream.of("// \u00e4ndern: text").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("\u00c4NDERN").hasMessage("text");
+    }
+
+    @Test
     void shouldReportFileExceptionError() {
         var scanner = new TaskScannerBuilder().build();
 
