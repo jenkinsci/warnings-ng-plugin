@@ -64,6 +64,53 @@ class TaskScannerTest extends ResourceTest {
     }
 
     @Test
+    void shouldIgnoreEmptyTaskTagLists() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(" , , ")
+                .setNormalTasks("TODO")
+                .setLowTasks(",,")
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build();
+
+        var tasks =
+                scanner.scanTasks(Stream.of("// ordinary line", "// TODO: fix").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0))
+                .hasSeverity(Severity.WARNING_NORMAL)
+                .hasType("TODO")
+                .hasMessage("fix");
+        assertThat(scanner.getTaskTags()).hasLineCount(2);
+    }
+
+    @Test
+    void shouldNotRegisterAnyEmptyTagLists() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(" , , ")
+                .setNormalTasks(",")
+                .setLowTasks(",,")
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build();
+
+        assertThat(scanner.getTaskTags()).isEqualTo("No task tags have been defined. Configuration Error?\n");
+        assertThat(scanner.scanTasks(Stream.of("// ordinary line").iterator(), ISSUE_BUILDER))
+                .hasSize(0);
+    }
+
+    @Test
+    void shouldRegisterCommaAsRegularExpression() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(",")
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build();
+
+        assertThat(scanner.getTaskTags())
+                .hasLineCount(2)
+                .contains(",")
+                .startsWith("Using the following tasks patterns:");
+    }
+
+    @Test
     void shouldRespectCaseModeForRegularExpressions() {
         var scanner = new TaskScannerBuilder()
                 .setHighTasks(".*(TODO)(.*)")

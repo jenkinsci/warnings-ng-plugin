@@ -80,14 +80,19 @@ class TaskScanner {
             final CaseMode caseMode,
             final MatcherMode matcherMode) {
         isUppercase = caseMode == CaseMode.IGNORE_CASE;
-        if (StringUtils.isNotBlank(highTags)) {
-            patterns.put(Severity.WARNING_HIGH, compile(highTags, caseMode, matcherMode));
-        }
-        if (StringUtils.isNotBlank(normalTags)) {
-            patterns.put(Severity.WARNING_NORMAL, compile(normalTags, caseMode, matcherMode));
-        }
-        if (StringUtils.isNotBlank(lowTags)) {
-            patterns.put(Severity.WARNING_LOW, compile(lowTags, caseMode, matcherMode));
+        addPattern(Severity.WARNING_HIGH, highTags, caseMode, matcherMode);
+        addPattern(Severity.WARNING_NORMAL, normalTags, caseMode, matcherMode);
+        addPattern(Severity.WARNING_LOW, lowTags, caseMode, matcherMode);
+    }
+
+    private void addPattern(
+            final Severity severity,
+            @CheckForNull final String tags,
+            final CaseMode caseMode,
+            final MatcherMode matcherMode) {
+        if (StringUtils.isNotBlank(tags)
+                && (matcherMode == MatcherMode.REGEXP_MATCH || StringUtils.isNotBlank(StringUtils.remove(tags, ',')))) {
+            patterns.put(severity, compile(tags, caseMode, matcherMode));
         }
         if (matcherMode == MatcherMode.REGEXP_MATCH) {
             patterns.values().forEach(this::validateTaskExpression);
