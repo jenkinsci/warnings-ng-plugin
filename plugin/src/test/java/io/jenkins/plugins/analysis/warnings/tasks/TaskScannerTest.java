@@ -34,6 +34,37 @@ class TaskScannerTest extends ResourceTest {
     private static final IssueBuilder ISSUE_BUILDER = new IssueBuilder();
 
     @Test
+    void shouldIgnoreEmptyTaskTagLists() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(" , , ")
+                .setNormalTasks("TODO")
+                .setLowTasks(",,")
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build();
+
+        var tasks =
+                scanner.scanTasks(Stream.of("// ordinary line", "// TODO: fix").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0))
+                .hasSeverity(Severity.WARNING_NORMAL)
+                .hasType("TODO")
+                .hasMessage("fix");
+        assertThat(scanner.getTaskTags().lines().count()).isEqualTo(2);
+    }
+
+    @Test
+    void shouldAllowCommaInRegularExpressions() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(".*(,)(.*)")
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build();
+
+        assertThat(scanner.scanTasks(Stream.of("a,b").iterator(), ISSUE_BUILDER))
+                .hasSize(1);
+    }
+
+    @Test
     void shouldReportFileExceptionError() {
         var scanner = new TaskScannerBuilder().build();
 
