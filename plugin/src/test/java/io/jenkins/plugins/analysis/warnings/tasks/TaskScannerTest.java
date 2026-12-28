@@ -100,7 +100,7 @@ class TaskScannerTest extends ResourceTest {
     @Test
     void shouldRegisterCommaAsRegularExpression() {
         var scanner = new TaskScannerBuilder()
-                .setHighTasks(",")
+                .setHighTasks(".*(,)(.*)")
                 .setMatcherMode(MatcherMode.REGEXP_MATCH)
                 .build();
 
@@ -108,6 +108,8 @@ class TaskScannerTest extends ResourceTest {
                 .hasLineCount(2)
                 .contains(",")
                 .startsWith("Using the following tasks patterns:");
+        assertThat(scanner.scanTasks(Stream.of("a,b").iterator(), ISSUE_BUILDER))
+                .hasSize(1);
     }
 
     @Test
