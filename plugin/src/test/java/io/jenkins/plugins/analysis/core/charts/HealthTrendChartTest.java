@@ -40,6 +40,18 @@ class HealthTrendChartTest {
     }
 
     @Test
+    void shouldShowAllIssuesAsFailingWhenHealthyIsZero() {
+        var healthDescriptor = new HealthDescriptor(0, 10, Severity.WARNING_NORMAL);
+        var chart = new HealthTrendChart(healthDescriptor);
+
+        var model = chart.create(createBuildResults(), new ChartModelConfiguration());
+
+        verifySeries(model, 0, 0, 0, 0, 0);
+        verifySeries(model, 1, 0, 0, 0, 0);
+        verifySeries(model, 2, 0, 5, 10, 15);
+    }
+
+    @Test
     void shouldCreateFallbackChartIfHealthIsDisabled() {
         var healthDescriptor = new HealthDescriptor(-1, -1, Severity.WARNING_NORMAL);
         var chart = new HealthTrendChart(healthDescriptor);

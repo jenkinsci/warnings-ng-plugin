@@ -37,10 +37,11 @@ public class HealthSeriesBuilder extends SeriesBuilder<AnalysisBuildResult> {
         int remainder = current.getTotalSize();
 
         if (healthDescriptor.isEnabled()) {
-            series.put(HEALTHY, (double) Math.min(remainder, healthDescriptor.getHealthy()));
+            int healthy = healthDescriptor.getHealthy();
+            series.put(HEALTHY, (double) Math.min(remainder, healthy));
 
-            int range = healthDescriptor.getUnhealthy() - healthDescriptor.getHealthy();
-            remainder -= healthDescriptor.getHealthy();
+            int range = healthy == 0 ? 0 : healthDescriptor.getUnhealthy() - healthy;
+            remainder -= healthy;
             if (remainder > 0) {
                 series.put(BETWEEN, (double) Math.min(remainder, range));
                 remainder -= range;
