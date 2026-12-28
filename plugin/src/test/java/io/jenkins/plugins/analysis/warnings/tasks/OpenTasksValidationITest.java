@@ -1,35 +1,43 @@
 package io.jenkins.plugins.analysis.warnings.tasks;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static edu.hm.hafner.analysis.assertions.Assertions.assertThat;
 
+import hudson.model.FreeStyleProject;
+import io.jenkins.plugins.analysis.core.steps.IssuesRecorder;
 import io.jenkins.plugins.analysis.core.testutil.IntegrationTestWithJenkinsPerSuite;
 import java.util.List;
 import org.htmlunit.HttpMethod;
 import org.htmlunit.WebRequest;
+import org.htmlunit.html.HtmlInput;
+import org.htmlunit.html.HtmlTextArea;
 import org.htmlunit.util.NameValuePair;
 import org.junit.jupiter.api.Test;
+import org.jvnet.hudson.test.JenkinsRule.WebClient;
 
 class OpenTasksValidationITest extends IntegrationTestWithJenkinsPerSuite {
     @Test
-    void shouldValidateExampleUsingFormFieldNames() throws Exception {
+    void shouldValidateExampleUsingConfigurationForm() throws Exception {
         var jenkins = getJenkins();
         var job = jenkins.createFreeStyleProject();
-        try (var client = jenkins.createWebClient()) {
-            var url = jenkins.getURL()
-                    .toURI()
-                    .resolve(job.getUrl() + "descriptorByName/open-tasks/checkExample")
-                    .toURL();
-            var request = new WebRequest(url, HttpMethod.POST);
-            request.setRequestParameters(List.of(
-                    new NameValuePair("example", "// todo: fix"),
-                    new NameValuePair("highTags", "TODO"),
-                    new NameValuePair("normalTags", ""),
-                    new NameValuePair("lowTags", ""),
-                    new NameValuePair("ignoreCase", "true"),
-                    new NameValuePair("isRegularExpression", "false")));
+        var recorder = new IssuesRecorder();
+        recorder.setTools(new OpenTasks());
+        job.getPublishersList().add(recorder);
 
-            var response =
-                    client.getPage(client.addCrumb(request)).getWebResponse().getContentAsString();
+        try (var client = jenkins.createWebClient()) {
+            var page = client.getPage(job, "configure");
+            HtmlInput highTags = page.getFirstByXPath("//input[@name='_.highTags']");
+            HtmlTextArea example = page.getFirstByXPath("//textarea[@name='_.example']");
+            assertThat(highTags).isNotNull();
+            assertThat(example).isNotNull();
+            highTags.setValueAttribute("TODO");
+            example.setText("// todo: fix");
+            var response = validateExample(
+                    client,
+                    job,
+                    List.of(
+                            new NameValuePair(example.getNameAttribute().substring(2), example.getText()),
+                            new NameValuePair(highTags.getNameAttribute().substring(2), highTags.getValueAttribute()),
+                            new NameValuePair("ignoreCase", "true")));
             assertThat(response).contains("One open task: TODO - fix");
         }
     }
@@ -39,19 +47,26 @@ class OpenTasksValidationITest extends IntegrationTestWithJenkinsPerSuite {
         var jenkins = getJenkins();
         var job = jenkins.createFreeStyleProject();
         try (var client = jenkins.createWebClient()) {
-            var url = jenkins.getURL()
-                    .toURI()
-                    .resolve(job.getUrl() + "descriptorByName/open-tasks/checkExample")
-                    .toURL();
-            var request = new WebRequest(url, HttpMethod.POST);
-            request.setRequestParameters(List.of(
-                    new NameValuePair("example", "// TODO: fix"),
-                    new NameValuePair("highTags", "("),
-                    new NameValuePair("isRegularExpression", "true")));
-
-            var response =
-                    client.getPage(client.addCrumb(request)).getWebResponse().getContentAsString();
+            var response = validateExample(
+                    client,
+                    job,
+                    List.of(
+                            new NameValuePair("example", "// TODO: fix"),
+                            new NameValuePair("highTags", "("),
+                            new NameValuePair("isRegularExpression", "true")));
             assertThat(response).contains("invalid regular expression");
         }
+    }
+
+    private String validateExample(
+            final WebClient client, final FreeStyleProject job, final List<NameValuePair> parameters) throws Exception {
+        var url = getJenkins()
+                .getURL()
+                .toURI()
+                .resolve(job.getUrl() + "descriptorByName/open-tasks/checkExample")
+                .toURL();
+        var request = new WebRequest(url, HttpMethod.POST);
+        request.setRequestParameters(parameters);
+        return client.getPage(client.addCrumb(request)).getWebResponse().getContentAsString();
     }
 }
