@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.core.model;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -22,11 +22,12 @@ class ReportScanningToolTest {
         tool.setPattern("**/report.xml");
         doReturn("**/report.xml").when(tool).getActualPattern();
         Run<?, ?> run = mock(Run.class);
-        when(run.getEnvironment(TaskListener.NULL)).thenThrow(new InterruptedException());
+        when(run.getEnvironment(TaskListener.NULL)).thenThrow(new InterruptedException("Scan interrupted"));
         var workspace = mock(FilePath.class);
         var logger = mock(LogHandler.class);
 
-        assertThrows(ParsingCanceledException.class, () -> tool.scan(run, workspace, StandardCharsets.UTF_8, logger));
+        assertThatThrownBy(() -> tool.scan(run, workspace, StandardCharsets.UTF_8, logger))
+                .isInstanceOf(ParsingCanceledException.class);
         verifyNoInteractions(workspace, logger);
     }
 }
