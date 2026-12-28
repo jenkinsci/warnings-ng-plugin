@@ -5,6 +5,8 @@ import static edu.hm.hafner.analysis.assertions.Assertions.assertThat;
 import hudson.model.FreeStyleProject;
 import io.jenkins.plugins.analysis.core.steps.IssuesRecorder;
 import io.jenkins.plugins.analysis.core.testutil.IntegrationTestWithJenkinsPerSuite;
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.util.List;
 import org.htmlunit.HttpMethod;
 import org.htmlunit.WebRequest;
@@ -13,10 +15,11 @@ import org.htmlunit.html.HtmlTextArea;
 import org.htmlunit.util.NameValuePair;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule.WebClient;
+import org.xml.sax.SAXException;
 
 class OpenTasksValidationITest extends IntegrationTestWithJenkinsPerSuite {
     @Test
-    void shouldValidateExampleUsingConfigurationForm() throws Exception {
+    void shouldValidateExampleUsingConfigurationForm() throws IOException, URISyntaxException, SAXException {
         var jenkins = getJenkins();
         var job = jenkins.createFreeStyleProject();
         var recorder = new IssuesRecorder();
@@ -43,7 +46,7 @@ class OpenTasksValidationITest extends IntegrationTestWithJenkinsPerSuite {
     }
 
     @Test
-    void shouldValidateRegularExpressionModeFromTheForm() throws Exception {
+    void shouldValidateRegularExpressionModeFromTheForm() throws IOException, URISyntaxException {
         var jenkins = getJenkins();
         var job = jenkins.createFreeStyleProject();
         try (var client = jenkins.createWebClient()) {
@@ -59,7 +62,8 @@ class OpenTasksValidationITest extends IntegrationTestWithJenkinsPerSuite {
     }
 
     private String validateExample(
-            final WebClient client, final FreeStyleProject job, final List<NameValuePair> parameters) throws Exception {
+            final WebClient client, final FreeStyleProject job, final List<NameValuePair> parameters)
+            throws IOException, URISyntaxException {
         var url = getJenkins()
                 .getURL()
                 .toURI()
