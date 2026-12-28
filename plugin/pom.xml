@@ -64,12 +64,12 @@
       <dependency>
         <groupId>io.jenkins.plugins</groupId>
         <artifactId>data-tables-api</artifactId>
-        <version>2.3.8-1673.vf661a_d2c895c</version>
+        <version>2.3.8-1684.v7368a_707ffd9</version>
       </dependency>
       <dependency>
         <groupId>io.jenkins.plugins</groupId>
         <artifactId>data-tables-api</artifactId>
-        <version>2.3.8-1673.vf661a_d2c895c</version>
+        <version>2.3.8-1684.v7368a_707ffd9</version>
         <classifier>tests</classifier>
       </dependency>
       <!-- Minimum version that provides the details link of the treemap -->
