@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -283,7 +284,7 @@ class TaskScanner {
 
             String tag = StringUtils.defaultString(matcher.group(1));
             if (isUppercase) {
-                builder.setType(StringUtils.upperCase(tag));
+                builder.setType(StringUtils.upperCase(tag, Locale.ENGLISH));
             } else {
                 builder.setType(tag);
             }

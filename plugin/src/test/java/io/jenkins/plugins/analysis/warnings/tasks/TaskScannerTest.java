@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junitpioneer.jupiter.DefaultLocale;
 
 /**
  * Tests the class {@link TaskScanner}.
@@ -111,6 +112,19 @@ class TaskScannerTest extends ResourceTest {
                 .hasLineCount(3)
                 .containsOnlyOnce("exactly two capturing groups: ','")
                 .containsOnlyOnce("exactly two capturing groups: 'TODO.*'");
+    }
+
+    @Test
+    @DefaultLocale("tr-TR")
+    void shouldNormalizeTaskTypesIndependentlyOfTheDefaultLocale() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks("fixme")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build();
+        var tasks = scanner.scanTasks(Stream.of("// fixme: fix").iterator(), ISSUE_BUILDER);
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("FIXME");
     }
 
     @Test
