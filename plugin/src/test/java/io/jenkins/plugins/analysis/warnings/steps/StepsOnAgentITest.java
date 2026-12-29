@@ -118,6 +118,6 @@ class StepsOnAgentITest extends IntegrationTestWithJenkinsPerTest {
         assertThat(result).hasNoErrorMessages();
         assertThat(result).hasTotalSize(1);
         assertThat(getConsoleLog(result)).contains("Skipping the storage of source code files (retention is NEVER)");
-        assertThat(getSourceCode(result, 0)).contains("FileNotFoundException");
+        assertThat(getSourceCode(result, 0)).contains("NoSuchFileException");
     }
 }
