@@ -116,9 +116,7 @@ class TaskScannerTest extends ResourceTest {
 
     @Test
     void shouldNormalizeTaskTypesIndependentlyOfTheDefaultLocale() {
-        var previous = Locale.getDefault();
-        try {
-            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        withDefaultLocale(Locale.forLanguageTag("tr-TR"), () -> {
             var scanner = new TaskScannerBuilder()
                     .setHighTasks("fixme")
                     .setCaseMode(CaseMode.IGNORE_CASE)
@@ -127,6 +125,14 @@ class TaskScannerTest extends ResourceTest {
             var tasks = scanner.scanTasks(Stream.of("// fixme: fix").iterator(), ISSUE_BUILDER);
             assertThat(tasks).hasSize(1);
             assertThat(tasks.get(0)).hasType("FIXME");
+        });
+    }
+
+    private static void withDefaultLocale(final Locale locale, final Runnable test) {
+        var previous = Locale.getDefault();
+        try {
+            Locale.setDefault(locale);
+            test.run();
         } finally {
             Locale.setDefault(previous);
         }
