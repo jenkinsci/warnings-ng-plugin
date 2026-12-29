@@ -139,6 +139,8 @@ public class AffectedFilesResolver {
         return openZipEntry(getZipFile(build, fileName), FilenameUtils.getName(fileName));
     }
 
+    // The returned stream owns the ZIP file and closes it when the caller closes the stream.
+    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.ExceptionAsFlowControl"})
     static InputStream openZipEntry(final Path path, final String entryName) throws IOException {
         var zip = new ZipFile(path.toFile());
         try {
