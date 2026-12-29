@@ -10,6 +10,7 @@ import io.jenkins.plugins.prism.CollectOptions;
 import io.jenkins.plugins.prism.SourceCodeRetention;
 import io.jenkins.plugins.prism.SourceFile;
 import io.jenkins.plugins.prism.SourceStore;
+import java.io.FileNotFoundException;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,6 +18,7 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Set;
 import java.util.zip.ZipFile;
@@ -142,13 +144,14 @@ public class AffectedFilesResolver {
     // The returned stream owns the ZIP file and closes it when the caller closes the stream.
     @SuppressWarnings({"PMD.UseTryWithResources", "PMD.ExceptionAsFlowControl"})
     static InputStream openZipEntry(final Path path, final String entryName) throws IOException {
-        var zip = new ZipFile(path.toFile());
+        var zip = openArchive(path);
+        boolean transferred = false;
         try {
             var entry = zip.getEntry(entryName);
             if (entry == null) {
                 throw new IOException("Missing source entry in " + path + ": " + entryName);
             }
-            return new FilterInputStream(zip.getInputStream(entry)) {
+            var stream = new FilterInputStream(zip.getInputStream(entry)) {
                 @Override
                 public void close() throws IOException {
                     try {
@@ -158,9 +161,22 @@ public class AffectedFilesResolver {
                     }
                 }
             };
-        } catch (IOException | RuntimeException exception) {
-            zip.close();
-            throw exception;
+            transferred = true;
+            return stream;
+        } finally {
+            if (!transferred) {
+                zip.close();
+            }
+        }
+    }
+
+    private static ZipFile openArchive(final Path path) throws IOException {
+        try {
+            return new ZipFile(path.toFile());
+        } catch (NoSuchFileException exception) {
+            var missing = new FileNotFoundException(path.toString());
+            missing.initCause(exception);
+            throw missing;
         }
     }
 

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIOException;
 
 import hudson.FilePath;
+import java.io.FileNotFoundException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,6 +27,13 @@ class AffectedFilesResolverTest {
                     .isEqualTo("class Example {}");
         }
         Files.delete(archive);
+    }
+
+    @Test
+    void shouldReportMissingArchiveAsFileNotFound() {
+        assertThatIOException()
+                .isThrownBy(() -> AffectedFilesResolver.openZipEntry(directory.resolve("missing.zip"), "Example.java"))
+                .isInstanceOf(FileNotFoundException.class);
     }
 
     @Test
