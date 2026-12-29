@@ -98,16 +98,19 @@ class TaskScannerTest extends ResourceTest {
     }
 
     @Test
-    void shouldRegisterCommaAsRegularExpression() {
+    void shouldReportEachInvalidRegularExpressionOnce() {
         var scanner = new TaskScannerBuilder()
                 .setHighTasks(",")
+                .setNormalTasks("TODO.*")
                 .setMatcherMode(MatcherMode.REGEXP_MATCH)
                 .build();
 
+        assertThat(scanner.isInvalidPattern()).isTrue();
         assertThat(scanner.getTaskTags())
-                .hasLineCount(2)
-                .contains(",")
-                .startsWith("Using the following tasks patterns:");
+                .startsWith("Invalid patterns detected:")
+                .hasLineCount(3)
+                .containsOnlyOnce("exactly two capturing groups: ','")
+                .containsOnlyOnce("exactly two capturing groups: 'TODO.*'");
     }
 
     @Test

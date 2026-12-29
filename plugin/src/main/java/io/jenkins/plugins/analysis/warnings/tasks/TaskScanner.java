@@ -92,10 +92,11 @@ class TaskScanner {
             final MatcherMode matcherMode) {
         if (StringUtils.isNotBlank(tags)
                 && (matcherMode == MatcherMode.REGEXP_MATCH || StringUtils.isNotBlank(StringUtils.remove(tags, ',')))) {
-            patterns.put(severity, compile(tags, caseMode, matcherMode));
-        }
-        if (matcherMode == MatcherMode.REGEXP_MATCH) {
-            patterns.values().forEach(this::validateTaskExpression);
+            var pattern = compile(tags, caseMode, matcherMode);
+            patterns.put(severity, pattern);
+            if (matcherMode == MatcherMode.REGEXP_MATCH) {
+                validateTaskExpression(pattern);
+            }
         }
     }
 
