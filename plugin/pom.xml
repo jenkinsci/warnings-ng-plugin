@@ -37,7 +37,6 @@
 
     <!-- Library Dependencies Versions -->
     <pull-request-monitoring.version>335.v525cd64ec76b_</pull-request-monitoring.version>
-    <coverage-model.version>0.88.0</coverage-model.version>
 
     <eclipse-collections.version>9.2.0</eclipse-collections.version>
 
@@ -238,13 +237,6 @@
           <artifactId>warnings-ng</artifactId>
         </exclusion>
       </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>edu.hm.hafner</groupId>
-      <artifactId>coverage-model</artifactId>
-      <version>${coverage-model.version}</version>
-      <classifier>tests</classifier>
-      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>io.jenkins</groupId>
@@ -471,6 +463,13 @@
       <artifactId>testcontainers</artifactId>
       <version>${testcontainers.version}</version>
       <scope>test</scope>
+      <exclusions>
+        <!-- Use the version of the jackson-annotations2-api plugin -->
+        <exclusion>
+          <groupId>com.fasterxml.jackson.core</groupId>
+          <artifactId>jackson-annotations</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.testcontainers</groupId>
@@ -551,6 +550,10 @@
         <groupId>org.assertj</groupId>
         <artifactId>assertj-assertions-generator-maven-plugin</artifactId>
         <configuration>
+          <classes>
+            <param>edu.hm.hafner.coverage.Node</param>
+            <param>edu.hm.hafner.coverage.FileNode</param>
+          </classes>
           <packages>
             <package>io.jenkins.plugins.analysis.core.columns</package>
             <package>io.jenkins.plugins.analysis.core.scm</package>
