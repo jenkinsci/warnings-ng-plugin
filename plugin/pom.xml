@@ -36,7 +36,7 @@
     <maven.deploy.skip>false</maven.deploy.skip>
 
     <!-- Library Dependencies Versions -->
-    <analysis-model-tests.version>14.21.0</analysis-model-tests.version>
+    <analysis-model-tests.version>14.23.0</analysis-model-tests.version>
     <pull-request-monitoring.version>335.v525cd64ec76b_</pull-request-monitoring.version>
     <coverage-model.version>0.88.0</coverage-model.version>
 
