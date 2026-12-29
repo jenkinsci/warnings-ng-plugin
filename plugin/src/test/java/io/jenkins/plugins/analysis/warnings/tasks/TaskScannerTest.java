@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.warnings.tasks;
 
-import static edu.hm.hafner.analysis.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
 
 import edu.hm.hafner.analysis.Issue;
 import edu.hm.hafner.analysis.IssueBuilder;
