@@ -187,7 +187,9 @@ public abstract class ReportScanningTool extends Tool {
             var environmentResolver = new EnvironmentResolver();
 
             return environmentResolver.expandEnvironmentVariables(run.getEnvironment(TaskListener.NULL), actualPattern);
-        } catch (IOException | InterruptedException ignore) {
+        } catch (InterruptedException e) {
+            throw new ParsingCanceledException(e);
+        } catch (IOException ignore) {
             return actualPattern; // fallback, no expansion
         }
     }
