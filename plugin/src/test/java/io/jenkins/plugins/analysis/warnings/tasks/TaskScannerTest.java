@@ -16,6 +16,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -111,6 +112,24 @@ class TaskScannerTest extends ResourceTest {
                 .hasLineCount(3)
                 .containsOnlyOnce("exactly two capturing groups: ','")
                 .containsOnlyOnce("exactly two capturing groups: 'TODO.*'");
+    }
+
+    @Test
+    void shouldNormalizeTaskTypesIndependentlyOfTheDefaultLocale() {
+        var previous = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            var scanner = new TaskScannerBuilder()
+                    .setHighTasks("fixme")
+                    .setCaseMode(CaseMode.IGNORE_CASE)
+                    .setMatcherMode(MatcherMode.STRING_MATCH)
+                    .build();
+            var tasks = scanner.scanTasks(Stream.of("// fixme: fix").iterator(), ISSUE_BUILDER);
+            assertThat(tasks).hasSize(1);
+            assertThat(tasks.get(0)).hasType("FIXME");
+        } finally {
+            Locale.setDefault(previous);
+        }
     }
 
     @Test
