@@ -284,7 +284,7 @@ class TaskScanner {
 
             String tag = StringUtils.defaultString(matcher.group(1));
             if (isUppercase) {
-                builder.setType(tag.toUpperCase(Locale.ROOT));
+                builder.setType(StringUtils.upperCase(tag, Locale.ENGLISH));
             } else {
                 builder.setType(tag);
             }

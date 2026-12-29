@@ -16,12 +16,12 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Iterator;
-import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junitpioneer.jupiter.DefaultLocale;
 
 /**
  * Tests the class {@link TaskScanner}.
@@ -115,27 +115,16 @@ class TaskScannerTest extends ResourceTest {
     }
 
     @Test
+    @DefaultLocale("tr-TR")
     void shouldNormalizeTaskTypesIndependentlyOfTheDefaultLocale() {
-        withDefaultLocale(Locale.forLanguageTag("tr-TR"), () -> {
-            var scanner = new TaskScannerBuilder()
-                    .setHighTasks("fixme")
-                    .setCaseMode(CaseMode.IGNORE_CASE)
-                    .setMatcherMode(MatcherMode.STRING_MATCH)
-                    .build();
-            var tasks = scanner.scanTasks(Stream.of("// fixme: fix").iterator(), ISSUE_BUILDER);
-            assertThat(tasks).hasSize(1);
-            assertThat(tasks.get(0)).hasType("FIXME");
-        });
-    }
-
-    private static void withDefaultLocale(final Locale locale, final Runnable test) {
-        var previous = Locale.getDefault();
-        try {
-            Locale.setDefault(locale);
-            test.run();
-        } finally {
-            Locale.setDefault(previous);
-        }
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks("fixme")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build();
+        var tasks = scanner.scanTasks(Stream.of("// fixme: fix").iterator(), ISSUE_BUILDER);
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("FIXME");
     }
 
     @Test
