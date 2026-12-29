@@ -10,6 +10,7 @@ import io.jenkins.plugins.prism.CollectOptions;
 import io.jenkins.plugins.prism.SourceCodeRetention;
 import io.jenkins.plugins.prism.SourceFile;
 import io.jenkins.plugins.prism.SourceStore;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -18,8 +19,8 @@ import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
+import java.util.zip.ZipFile;
 import org.apache.commons.io.FilenameUtils;
-import org.apache.commons.lang3.Strings;
 
 /**
  * Copies all affected files that are referenced in at least one of the issues to the {@link SourceStore} of the build.
@@ -127,36 +128,37 @@ public class AffectedFilesResolver {
     }
 
     private static InputStream asStream(final Run<?, ?> build, final String fileName) throws IOException {
-        try {
-            var file = getFile(build, fileName);
-            if (canAccess(file)) {
-                return Files.newInputStream(file);
-            }
-
-            return extractFromZip(build, fileName);
-        } catch (InterruptedException e) {
-            throw new IOException(e);
+        var file = getFile(build, fileName);
+        if (canAccess(file)) {
+            return Files.newInputStream(file);
         }
+        return extractFromZip(build, fileName);
     }
 
-    private static InputStream extractFromZip(final Run<?, ?> build, final String fileName)
-            throws IOException, InterruptedException {
-        Path tempDir = Files.createTempDirectory(AFFECTED_FILES_FOLDER_NAME);
-        var unzippedSourcesDir = new FilePath(tempDir.toFile());
-        try {
-            var zipFile = getZipFile(build, fileName);
-            var inputZipFile = new FilePath(zipFile.toFile());
-            inputZipFile.unzip(unzippedSourcesDir);
-            Strings.CS.removeEnd(zipFile.toString(), ZIP_EXTENSION);
-            var sourceFile = tempDir.resolve(FilenameUtils.getName(fileName));
+    private static InputStream extractFromZip(final Run<?, ?> build, final String fileName) throws IOException {
+        return openZipEntry(getZipFile(build, fileName), FilenameUtils.getName(fileName));
+    }
 
-            return Files.newInputStream(sourceFile);
-        } finally {
-            try {
-                unzippedSourcesDir.deleteRecursive();
-            } catch (IOException | InterruptedException ignored) {
-                // ignore
+    static InputStream openZipEntry(final Path path, final String entryName) throws IOException {
+        var zip = new ZipFile(path.toFile());
+        try {
+            var entry = zip.getEntry(entryName);
+            if (entry == null) {
+                throw new IOException("Missing source entry in " + path + ": " + entryName);
             }
+            return new FilterInputStream(zip.getInputStream(entry)) {
+                @Override
+                public void close() throws IOException {
+                    try {
+                        super.close();
+                    } finally {
+                        zip.close();
+                    }
+                }
+            };
+        } catch (IOException | RuntimeException exception) {
+            zip.close();
+            throw exception;
         }
     }
 
