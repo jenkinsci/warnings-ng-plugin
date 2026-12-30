@@ -1,6 +1,8 @@
 package io.jenkins.plugins.analysis.core.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import edu.hm.hafner.analysis.Issue;
 import edu.hm.hafner.analysis.IssueBuilder;
@@ -21,6 +23,21 @@ import org.junit.jupiter.api.io.TempDir;
 class FilterConfigTest {
     @TempDir
     private Path workspace;
+
+    @Test
+    void shouldPreserveInterruptionWhenReadingFilter() throws Exception {
+        var workspace = mock(FilePath.class);
+        when(workspace.isDescendant("include.txt")).thenThrow(new InterruptedException("cancelled"));
+        var config = new FilterConfig(List.of(), "include.txt");
+        var log = new FilteredLog("test");
+
+        try {
+            assertThat(config.readFileNameFilter(workspace, log)).isInstanceOf(NullFileNameFilter.class);
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
+    }
 
     @Test
     void shouldReadConfiguredFileNames() throws IOException {

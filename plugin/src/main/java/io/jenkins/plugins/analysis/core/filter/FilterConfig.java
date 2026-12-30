@@ -91,7 +91,11 @@ public record FilterConfig(List<RegexpFilter> filters, String filesFilter) imple
             log.logInfo("Restricting issues to the %d files listed in '%s'", files.size(), filesFilter);
 
             return new FileNameFilter(files);
-        } catch (IOException | InterruptedException exception) {
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            log.logException(exception, "Cannot read the filter file '%s'", filesFilter);
+            return new NullFileNameFilter();
+        } catch (IOException exception) {
             log.logException(exception, "Cannot read the filter file '%s'", filesFilter);
 
             return new NullFileNameFilter();
