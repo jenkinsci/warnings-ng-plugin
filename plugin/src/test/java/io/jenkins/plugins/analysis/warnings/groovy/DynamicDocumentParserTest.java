@@ -1,10 +1,17 @@
 package io.jenkins.plugins.analysis.warnings.groovy;
 
-import edu.hm.hafner.analysis.Report;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
+
+import edu.hm.hafner.analysis.FileReaderFactory;
 import edu.hm.hafner.analysis.Severity;
-import edu.hm.hafner.analysis.assertions.Assertions;
-import edu.hm.hafner.analysis.assertions.SoftAssertions;
-import edu.hm.hafner.analysis.registry.AbstractParserTest;
+import edu.hm.hafner.util.SerializableTest;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Tests the class {@link DynamicDocumentParser}. Creates a new Eclipse parser in Groovy. All Eclipse test cases are
@@ -12,7 +19,7 @@ import edu.hm.hafner.analysis.registry.AbstractParserTest;
  *
  * @author Ullrich Hafner
  */
-class DynamicDocumentParserTest extends AbstractParserTest {
+class DynamicDocumentParserTest extends SerializableTest<DynamicDocumentParser> {
     private static final String ANT_ECLIPSE_WARNING_PATTERN =
             "(?:\\[?(?:INFO|WARNING|ERROR)\\]?.*)?" // Ignore the leading type (output embedded in output)
                     + "\\[?(INFO|WARNING|ERROR)\\]?" // group 1 'type': INFO, WARNING or ERROR in optional []
@@ -26,25 +33,45 @@ class DynamicDocumentParserTest extends AbstractParserTest {
                     + "\\r?\\n(?:\\s*\\[.*\\]\\s*)?" // newline then optional ignored text in [] (eg [javac])
                     + "(.*)"; // group 7 'message'
 
-    DynamicDocumentParserTest() {
-        super("eclipse.txt");
-    }
-
     @Override
-    protected DynamicDocumentParser createParser() {
+    protected DynamicDocumentParser createSerializable() {
         return new DynamicDocumentParser(ANT_ECLIPSE_WARNING_PATTERN, toString("eclipse.groovy"));
     }
 
     @Override
-    protected void assertThatIssuesArePresent(final Report report, final SoftAssertions softly) {
-        Assertions.assertThat(report).hasSize(8);
-        var annotation = report.get(0);
-        softly.assertThat(annotation)
+    protected void assertThatRestoredInstanceEqualsOriginalInstance(
+            final DynamicDocumentParser original, final DynamicDocumentParser restored) {
+        assertThat(restored)
+                .usingRecursiveComparison()
+                .withEqualsForType((left, right) -> left.pattern().equals(right.pattern()), Pattern.class)
+                .isEqualTo(original);
+    }
+
+    @Test
+    void shouldParseAllIssues() {
+        var parser = createSerializable();
+        var factory = new FileReaderFactory(getResourceAsFile("eclipse.txt"), StandardCharsets.UTF_8);
+
+        assertThat(parser.accepts(factory)).isTrue();
+
+        var report = parser.parse(factory);
+
+        assertThat(report).hasSize(8);
+        assertThat(report.get(0))
                 .hasSeverity(Severity.WARNING_NORMAL)
                 .hasLineStart(3)
                 .hasLineEnd(3)
                 .hasMessage(
                         "The serializable class AttributeException does not declare a static final serialVersionUID field of type long")
                 .hasFileName("C:/Desenvolvimento/Java/jfg/src/jfg/AttributeException.java");
+    }
+
+    @Test
+    void shouldHandleEmptyFile(@TempDir final Path folder) throws IOException {
+        var emptyFile = Files.createFile(folder.resolve("empty.txt"));
+
+        var report = createSerializable().parse(new FileReaderFactory(emptyFile, StandardCharsets.UTF_8));
+
+        assertThat(report).isEmpty();
     }
 }
