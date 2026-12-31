@@ -6,6 +6,6 @@ package ${package};
 @edu.hm.hafner.util.Generated(value="assertj-assertions-generator")
 @SuppressWarnings("rawtypes")
 @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("NM")
-public class SoftAssertions extends edu.hm.hafner.analysis.assertions.SoftAssertions {
+public class SoftAssertions extends org.assertj.core.api.AutoCloseableSoftAssertions {
 ${all_assertions_entry_points}
 }

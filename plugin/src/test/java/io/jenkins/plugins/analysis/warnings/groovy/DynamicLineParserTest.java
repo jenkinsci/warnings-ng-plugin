@@ -1,31 +1,56 @@
 package io.jenkins.plugins.analysis.warnings.groovy;
 
-import static edu.hm.hafner.analysis.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
 
-import edu.hm.hafner.analysis.Report;
+import edu.hm.hafner.analysis.FileReaderFactory;
 import edu.hm.hafner.analysis.Severity;
-import edu.hm.hafner.analysis.assertions.SoftAssertions;
-import edu.hm.hafner.analysis.registry.AbstractParserTest;
+import edu.hm.hafner.util.SerializableTest;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Test the class {@link DynamicLineParser}. Creates a new Pep8 parser in Groovy. All Pep8 test cases are reused.
  *
  * @author Ullrich Hafner
  */
-class DynamicLineParserTest extends AbstractParserTest {
+class DynamicLineParserTest extends SerializableTest<DynamicLineParser> {
     private static final String FILE_NAME = "file-with-line-numbers.txt";
 
-    DynamicLineParserTest() {
-        super("pep8Test.txt");
+    @Override
+    protected DynamicLineParser createSerializable() {
+        return new DynamicLineParser("(.*):(\\d+):(\\d+): (\\D\\d*) (.*)", toString("pep8.groovy"));
     }
 
     @Override
-    protected void assertThatIssuesArePresent(final Report report, final SoftAssertions softly) {
-        softly.assertThat(report).hasSize(8);
-        assertThatReportHasSeverities(report, 0, 0, 6, 2);
+    protected void assertThatRestoredInstanceEqualsOriginalInstance(
+            final DynamicLineParser original, final DynamicLineParser restored) {
+        assertThat(restored)
+                .usingRecursiveComparison()
+                .withEqualsForType((left, right) -> left.pattern().equals(right.pattern()), Pattern.class)
+                .isEqualTo(original);
+    }
 
-        softly.assertThat(report.get(0))
+    @Test
+    void shouldParseAllIssues() {
+        var parser = createSerializable();
+        var factory = new FileReaderFactory(getResourceAsFile("pep8Test.txt"), StandardCharsets.UTF_8);
+
+        assertThat(parser.accepts(factory)).isTrue();
+
+        var report = parser.parse(factory);
+
+        assertThat(report).hasSize(8);
+        assertThat(report.getSizeOf(Severity.ERROR)).isZero();
+        assertThat(report.getSizeOf(Severity.WARNING_HIGH)).isZero();
+        assertThat(report.getSizeOf(Severity.WARNING_NORMAL)).isEqualTo(6);
+        assertThat(report.getSizeOf(Severity.WARNING_LOW)).isEqualTo(2);
+
+        assertThat(report.get(0))
                 .hasFileName("optparse.py")
                 .hasCategory("E401")
                 .hasSeverity(Severity.WARNING_NORMAL)
@@ -38,9 +63,13 @@ class DynamicLineParserTest extends AbstractParserTest {
                 .hasColumnEnd(11);
     }
 
-    @Override
-    protected DynamicLineParser createParser() {
-        return new DynamicLineParser("(.*):(\\d+):(\\d+): (\\D\\d*) (.*)", toString("pep8.groovy"));
+    @Test
+    void shouldHandleEmptyFile(@TempDir final Path folder) throws IOException {
+        var emptyFile = Files.createFile(folder.resolve("empty.txt"));
+
+        var report = createSerializable().parse(new FileReaderFactory(emptyFile, StandardCharsets.UTF_8));
+
+        assertThat(report).isEmpty();
     }
 
     @Test
@@ -48,7 +77,7 @@ class DynamicLineParserTest extends AbstractParserTest {
         var parser = new DynamicLineParser(
                 "^(.*)$",
                 "return builder.setFileName(fileName).setLineStart(lineNumber).setMessage(matcher.group(1)).buildOptional()");
-        var report = parser.parse(createReaderFactory(FILE_NAME));
+        var report = parser.parse(new FileReaderFactory(getResourceAsFile(FILE_NAME), StandardCharsets.UTF_8));
 
         assertThat(report).hasSize(3);
         for (int i = 0; i < 3; i++) {

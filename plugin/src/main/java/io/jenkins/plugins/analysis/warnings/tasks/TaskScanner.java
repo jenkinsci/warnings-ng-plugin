@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -92,10 +93,11 @@ class TaskScanner {
             final MatcherMode matcherMode) {
         if (StringUtils.isNotBlank(tags)
                 && (matcherMode == MatcherMode.REGEXP_MATCH || StringUtils.isNotBlank(StringUtils.remove(tags, ',')))) {
-            patterns.put(severity, compile(tags, caseMode, matcherMode));
-        }
-        if (matcherMode == MatcherMode.REGEXP_MATCH) {
-            patterns.values().forEach(this::validateTaskExpression);
+            var pattern = compile(tags, caseMode, matcherMode);
+            patterns.put(severity, pattern);
+            if (matcherMode == MatcherMode.REGEXP_MATCH) {
+                validateTaskExpression(pattern);
+            }
         }
     }
 
@@ -282,7 +284,7 @@ class TaskScanner {
 
             String tag = StringUtils.defaultString(matcher.group(1));
             if (isUppercase) {
-                builder.setType(StringUtils.upperCase(tag));
+                builder.setType(StringUtils.upperCase(tag, Locale.ENGLISH));
             } else {
                 builder.setType(tag);
             }

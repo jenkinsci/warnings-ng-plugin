@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.warnings.tasks;
 
-import static edu.hm.hafner.analysis.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
 
 import edu.hm.hafner.analysis.Issue;
 import edu.hm.hafner.analysis.IssueBuilder;
@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junitpioneer.jupiter.DefaultLocale;
 
 /**
  * Tests the class {@link TaskScanner}.
@@ -98,18 +99,32 @@ class TaskScannerTest extends ResourceTest {
     }
 
     @Test
-    void shouldRegisterCommaAsRegularExpression() {
+    void shouldReportEachInvalidRegularExpressionOnce() {
         var scanner = new TaskScannerBuilder()
-                .setHighTasks(".*(,)(.*)")
+                .setHighTasks(",")
+                .setNormalTasks("TODO.*")
                 .setMatcherMode(MatcherMode.REGEXP_MATCH)
                 .build();
 
+        assertThat(scanner.isInvalidPattern()).isTrue();
         assertThat(scanner.getTaskTags())
-                .hasLineCount(2)
-                .contains(",")
-                .startsWith("Using the following tasks patterns:");
-        assertThat(scanner.scanTasks(Stream.of("a,b").iterator(), ISSUE_BUILDER))
-                .hasSize(1);
+                .startsWith("Invalid patterns detected:")
+                .hasLineCount(3)
+                .containsOnlyOnce("exactly two capturing groups: ','")
+                .containsOnlyOnce("exactly two capturing groups: 'TODO.*'");
+    }
+
+    @Test
+    @DefaultLocale("tr-TR")
+    void shouldNormalizeTaskTypesIndependentlyOfTheDefaultLocale() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks("fixme")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build();
+        var tasks = scanner.scanTasks(Stream.of("// fixme: fix").iterator(), ISSUE_BUILDER);
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("FIXME");
     }
 
     @Test

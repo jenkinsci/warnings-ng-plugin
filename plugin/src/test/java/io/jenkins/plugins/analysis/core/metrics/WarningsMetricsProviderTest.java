@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.core.metrics;
 
-import static edu.hm.hafner.coverage.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import edu.hm.hafner.analysis.Issue;

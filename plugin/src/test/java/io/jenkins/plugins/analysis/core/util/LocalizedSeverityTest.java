@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.core.util;
 
-import static edu.hm.hafner.analysis.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
 import static io.jenkins.plugins.analysis.core.util.LocalizedSeverity.*;
 import static org.mockito.Mockito.*;
 

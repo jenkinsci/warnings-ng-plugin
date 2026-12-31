@@ -145,6 +145,6 @@ class AbsolutePathGeneratorITest extends IntegrationTestWithJenkinsPerSuite {
     }
 
     private String getAbsolutePathInLowerCase(final FilePath folder) {
-        return StringUtils.lowerCase(folder.getRemote() + "\\Test.java");
+        return StringUtils.lowerCase(folder.getRemote() + "\\Test.java", Locale.ENGLISH);
     }
 }
