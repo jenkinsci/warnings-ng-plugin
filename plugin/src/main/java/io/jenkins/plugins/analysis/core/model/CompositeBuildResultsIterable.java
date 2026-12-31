@@ -38,6 +38,20 @@ public class CompositeBuildResultsIterable implements Iterable<BuildResult<Analy
         return new CompositeIterator(start);
     }
 
+    /**
+     * Returns whether there are at least two builds with results. Older builds are not loaded.
+     *
+     * @return {@code true} if there are at least two builds with results, {@code false} otherwise
+     */
+    public boolean hasMultipleResults() {
+        var results = iterator();
+        if (results.hasNext()) {
+            results.next();
+            return results.hasNext();
+        }
+        return false;
+    }
+
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
     private static class CompositeIterator implements Iterator<BuildResult<AnalysisBuildResult>> {
         private Optional<Run<?, ?>> cursor;

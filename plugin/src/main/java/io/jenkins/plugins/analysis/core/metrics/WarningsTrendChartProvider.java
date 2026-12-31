@@ -21,7 +21,7 @@ import org.jenkinsci.plugins.variant.OptionalExtension;
  * is a chart with the warnings of all tools by severity. For each tool, there is a small chart with its warnings by
  * severity and a chart with the new and fixed warnings. Only one small chart is shown by default: the chart of all
  * tools, or the chart of the tool if there is only one tool. The other charts can be added by the user. All charts link
- * to the warnings tab of the build.
+ * to the warnings tab of the build. A chart is available as soon as at least two builds have results.
  *
  * @author Ullrich Hafner
  */
@@ -51,10 +51,15 @@ public class WarningsTrendChartProvider extends TrendChartProvider {
                     ALL_TOOLS_ID,
                     Messages.Warnings_allTools(),
                     configuration -> new SeverityTrendChart().create(history, configuration));
-            charts.add(getRunTabUrl(run).map(allTools::withUrl).orElse(allTools));
+            if (history.hasMultipleResults()) {
+                charts.add(getRunTabUrl(run).map(allTools::withUrl).orElse(allTools));
+            }
         }
         for (ResultAction action : actions) {
             var history = createHistory(run, action);
+            if (!history.hasMultipleResults()) {
+                continue;
+            }
             var name = getToolName(action);
             var url = getRunTabUrl(run).orElseGet(() -> getActionUrl(action));
             var severities = new TrendChartDefinition(

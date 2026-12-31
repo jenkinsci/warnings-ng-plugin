@@ -11,7 +11,7 @@ import org.jfree.data.category.CategoryDataset;
  * @author Ullrich Hafner
  */
 @SuppressFBWarnings("NM")
-public class Assertions extends edu.hm.hafner.analysis.assertions.Assertions {
+public class Assertions extends io.jenkins.plugins.analysis.core.assertions.Assertions {
     /**
      * An entry point for {@link CategoryDatasetAssertions} to follow AssertJ standard {@code assertThat()}. With a static import,
      * one can write directly {@code assertThat(dataSet)} and get a specific assertion with code completion.

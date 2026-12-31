@@ -29,6 +29,7 @@ class CompositeBuildResultsIterableTest {
         var results = toList(new CompositeBuildResultsIterable(run));
 
         assertThat(results).hasSize(1);
+        assertThat(new CompositeBuildResultsIterable(run).hasMultipleResults()).isFalse();
         assertThat(results.get(0).getBuild().getNumber()).isEqualTo(1);
         assertThat(results.get(0).getResult().getTotalSize()).isEqualTo(5);
         assertThat(results.get(0).getResult().getSizePerOrigin()).containsOnly(entry("checkstyle", 2), entry("pmd", 3));
@@ -51,6 +52,8 @@ class CompositeBuildResultsIterableTest {
         assertThat(results)
                 .extracting(result -> result.getResult().getTotalSize())
                 .containsExactly(3, 1);
+        assertThat(new CompositeBuildResultsIterable(fourth).hasMultipleResults())
+                .isTrue();
     }
 
     /**
@@ -62,8 +65,10 @@ class CompositeBuildResultsIterableTest {
         var second = createRun(2);
         linkPreviousBuilds(second, first);
 
-        var iterator = new CompositeBuildResultsIterable(second).iterator();
+        var history = new CompositeBuildResultsIterable(second);
+        assertThat(history.hasMultipleResults()).isFalse();
 
+        var iterator = history.iterator();
         assertThat(iterator.hasNext()).isFalse();
         assertThatExceptionOfType(NoSuchElementException.class).isThrownBy(iterator::next);
     }

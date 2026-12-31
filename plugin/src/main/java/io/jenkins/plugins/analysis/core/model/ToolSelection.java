@@ -72,7 +72,7 @@ public class ToolSelection implements Describable<ToolSelection> {
     public static Predicate<ResultAction> createToolFilter(
             final boolean canSelectTools, final List<ToolSelection> selectedTools) {
         if (canSelectTools) {
-            return action -> Strings.CI.containsAny(action.getId(), getIds(selectedTools));
+            return action -> Strings.CI.equalsAny(action.getId(), getIds(selectedTools));
         } else {
             return jobAction -> true;
         }

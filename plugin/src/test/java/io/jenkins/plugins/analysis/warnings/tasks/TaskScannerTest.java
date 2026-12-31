@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.warnings.tasks;
 
-import static edu.hm.hafner.analysis.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
 
 import edu.hm.hafner.analysis.Issue;
 import edu.hm.hafner.analysis.IssueBuilder;
@@ -19,6 +19,9 @@ import java.util.Iterator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junitpioneer.jupiter.DefaultLocale;
 
 /**
  * Tests the class {@link TaskScanner}.
@@ -32,6 +35,181 @@ class TaskScannerTest extends ResourceTest {
     private static final String PRIORITY_NORMAL_MESSAGE = "here we have a task with priority NORMAL";
     private static final String FILE_WITH_TASKS = "file-with-tasks.txt";
     private static final IssueBuilder ISSUE_BUILDER = new IssueBuilder();
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TODO.*", "(TODO).*", "(TODO)(.*)(extra)?"})
+    void shouldRejectRegularExpressionsWithoutTwoCaptureGroups(final String pattern) {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(pattern)
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build();
+
+        assertThat(scanner.isInvalidPattern()).isTrue();
+        assertThat(scanner.getErrors()).contains("exactly two capturing groups");
+    }
+
+    @Test
+    void shouldMatchTaskTagsLiterallyInStringMode() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("[TODO], FIX.ME")
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(
+                        Stream.of("// [TODO]: first", "// FIXxME: ignore", "// FIX.ME: second")
+                                .iterator(),
+                        ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(2);
+        assertThat(tasks.get(0)).hasType("[TODO]").hasMessage("first");
+        assertThat(tasks.get(1)).hasType("FIX.ME").hasMessage("second");
+    }
+
+    @Test
+    void shouldIgnoreEmptyTaskTagLists() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(" , , ")
+                .setNormalTasks("TODO")
+                .setLowTasks(",,")
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build();
+
+        var tasks =
+                scanner.scanTasks(Stream.of("// ordinary line", "// TODO: fix").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0))
+                .hasSeverity(Severity.WARNING_NORMAL)
+                .hasType("TODO")
+                .hasMessage("fix");
+        assertThat(scanner.getTaskTags()).hasLineCount(2);
+    }
+
+    @Test
+    void shouldNotRegisterAnyEmptyTagLists() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(" , , ")
+                .setNormalTasks(",")
+                .setLowTasks(",,")
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build();
+
+        assertThat(scanner.getTaskTags()).isEqualTo("No task tags have been defined. Configuration Error?\n");
+        assertThat(scanner.scanTasks(Stream.of("// ordinary line").iterator(), ISSUE_BUILDER))
+                .hasSize(0);
+    }
+
+    @Test
+    void shouldReportEachInvalidRegularExpressionOnce() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(",")
+                .setNormalTasks("TODO.*")
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build();
+
+        assertThat(scanner.isInvalidPattern()).isTrue();
+        assertThat(scanner.getTaskTags())
+                .startsWith("Invalid patterns detected:")
+                .hasLineCount(3)
+                .containsOnlyOnce("exactly two capturing groups: ','")
+                .containsOnlyOnce("exactly two capturing groups: 'TODO.*'");
+    }
+
+    @Test
+    @DefaultLocale("tr-TR")
+    void shouldNormalizeTaskTypesIndependentlyOfTheDefaultLocale() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks("fixme")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build();
+        var tasks = scanner.scanTasks(Stream.of("// fixme: fix").iterator(), ISSUE_BUILDER);
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("FIXME");
+    }
+
+    @Test
+    void shouldRespectCaseModeForRegularExpressions() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(".*(TODO)(.*)")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build();
+        var tasks =
+                scanner.scanTasks(Stream.of("// todo: fix", "// TODO: later").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(2);
+        assertThat(tasks.get(0)).hasType("TODO").hasMessage("fix");
+        assertThat(tasks.get(1)).hasType("TODO").hasMessage("later");
+    }
+
+    @Test
+    void shouldRespectCaseSensitiveRegularExpressions() {
+        var scanner = new TaskScannerBuilder()
+                .setHighTasks(".*(TODO)(.*)")
+                .setCaseMode(CaseMode.CASE_SENSITIVE)
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build();
+        var tasks =
+                scanner.scanTasks(Stream.of("// todo: fix", "// TODO: later").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("TODO").hasMessage("later");
+    }
+
+    @Test
+    void shouldFindTagsWithUmlautsAtWordBoundaries() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("\u00c4NDERN, MEN\u00dc")
+                .setCaseMode(CaseMode.CASE_SENSITIVE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(
+                        Stream.of("// \u00c4NDERN: first", "// MEN\u00dc: second", "// \u00e4ndern: other case")
+                                .iterator(),
+                        ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(2);
+        assertThat(tasks.get(0)).hasType("\u00c4NDERN").hasMessage("first");
+        assertThat(tasks.get(1)).hasType("MEN\u00dc").hasMessage("second");
+    }
+
+    @Test
+    void shouldNotFindTagsWithinWordsThatContainUmlauts() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("TODO")
+                .setCaseMode(CaseMode.CASE_SENSITIVE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(Stream.of("// \u00dcTODO", "// TODO\u00dc").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).isEmpty();
+    }
+
+    @Test
+    void shouldIgnoreCaseOfUmlautsInTags() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("\u00c4NDERN")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.STRING_MATCH)
+                .build()
+                .scanTasks(Stream.of("// \u00e4ndern: text").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("\u00c4NDERN").hasMessage("text");
+    }
+
+    @Test
+    void shouldIgnoreCaseOfUmlautsInRegularExpressions() {
+        var tasks = new TaskScannerBuilder()
+                .setHighTasks("^.*(\u00c4NDERN)(.*)$")
+                .setCaseMode(CaseMode.IGNORE_CASE)
+                .setMatcherMode(MatcherMode.REGEXP_MATCH)
+                .build()
+                .scanTasks(Stream.of("// \u00e4ndern: text").iterator(), ISSUE_BUILDER);
+
+        assertThat(tasks).hasSize(1);
+        assertThat(tasks.get(0)).hasType("\u00c4NDERN").hasMessage("text");
+    }
 
     @Test
     void shouldReportFileExceptionError() {

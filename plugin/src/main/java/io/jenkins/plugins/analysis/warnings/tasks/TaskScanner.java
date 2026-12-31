@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -30,6 +31,7 @@ import org.apache.commons.lang3.Strings;
  */
 class TaskScanner {
     private static final String WORD_BOUNDARY = "\\b";
+    private static final int TASK_EXPRESSION_GROUPS = 2;
     private static final Pattern INVALID = Pattern.compile("");
 
     /** The regular expression patterns to be used to scan the files. One pattern per priority. */
@@ -79,14 +81,31 @@ class TaskScanner {
             final CaseMode caseMode,
             final MatcherMode matcherMode) {
         isUppercase = caseMode == CaseMode.IGNORE_CASE;
-        if (StringUtils.isNotBlank(highTags)) {
-            patterns.put(Severity.WARNING_HIGH, compile(highTags, caseMode, matcherMode));
+        addPattern(Severity.WARNING_HIGH, highTags, caseMode, matcherMode);
+        addPattern(Severity.WARNING_NORMAL, normalTags, caseMode, matcherMode);
+        addPattern(Severity.WARNING_LOW, lowTags, caseMode, matcherMode);
+    }
+
+    private void addPattern(
+            final Severity severity,
+            @CheckForNull final String tags,
+            final CaseMode caseMode,
+            final MatcherMode matcherMode) {
+        if (StringUtils.isNotBlank(tags)
+                && (matcherMode == MatcherMode.REGEXP_MATCH || StringUtils.isNotBlank(StringUtils.remove(tags, ',')))) {
+            var pattern = compile(tags, caseMode, matcherMode);
+            patterns.put(severity, pattern);
+            if (matcherMode == MatcherMode.REGEXP_MATCH) {
+                validateTaskExpression(pattern);
+            }
         }
-        if (StringUtils.isNotBlank(normalTags)) {
-            patterns.put(Severity.WARNING_NORMAL, compile(normalTags, caseMode, matcherMode));
-        }
-        if (StringUtils.isNotBlank(lowTags)) {
-            patterns.put(Severity.WARNING_LOW, compile(lowTags, caseMode, matcherMode));
+    }
+
+    private void validateTaskExpression(final Pattern pattern) {
+        if (pattern != INVALID && pattern.matcher("").groupCount() != TASK_EXPRESSION_GROUPS) {
+            isPatternInvalid = true;
+            errors.append("Task regular expressions must contain exactly two capturing groups: '%s'%n"
+                    .formatted(pattern.pattern()));
         }
     }
 
@@ -139,39 +158,46 @@ class TaskScanner {
      */
     private Pattern compile(final String tagIdentifiers, final CaseMode caseMode, final MatcherMode matcherMode) {
         try {
-            if (matcherMode == MatcherMode.REGEXP_MATCH) {
-                return Pattern.compile(tagIdentifiers); // use the tag as such
-            }
-
-            List<String> regexps = new ArrayList<>();
-            for (String tag : splitTags(tagIdentifiers)) {
-                var trimmed = tag.trim();
-                if (StringUtils.isNotBlank(trimmed)) {
-                    var actual = new StringBuilder();
-                    if (Character.isLetterOrDigit(trimmed.charAt(0))) {
-                        actual.append(WORD_BOUNDARY);
-                    }
-                    actual.append(trimmed);
-                    if (Character.isLetterOrDigit(trimmed.charAt(trimmed.length() - 1))) {
-                        actual.append(WORD_BOUNDARY);
-                    }
-                    regexps.add(actual.toString());
-                }
-            }
-
-            var regex = "^.*(" + StringUtils.join(regexps.iterator(), "|") + ")(.*)$";
-            if (caseMode == CaseMode.IGNORE_CASE) {
-                return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
-            } else {
-                return Pattern.compile(regex);
-            }
+            var regex = matcherMode == MatcherMode.REGEXP_MATCH ? tagIdentifiers : buildTagRegex(tagIdentifiers);
+            return Pattern.compile(regex, getFlags(caseMode, matcherMode));
         } catch (PatternSyntaxException exception) {
             isPatternInvalid = true;
-            errors.append("Specified pattern is an invalid regular expression: '%s': '%s'"
+            errors.append("Specified pattern is an invalid regular expression: '%s': '%s'%n"
                     .formatted(tagIdentifiers, exception.getMessage()));
 
             return INVALID;
         }
+    }
+
+    private int getFlags(final CaseMode caseMode, final MatcherMode matcherMode) {
+        int flags = 0;
+        if (caseMode == CaseMode.IGNORE_CASE) {
+            flags |= Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
+        }
+        if (matcherMode == MatcherMode.STRING_MATCH) {
+            flags |= Pattern.UNICODE_CHARACTER_CLASS; // otherwise, \b detects ASCII characters only
+        }
+        return flags;
+    }
+
+    private String buildTagRegex(final String tagIdentifiers) {
+        List<String> regexps = new ArrayList<>();
+        for (String tag : splitTags(tagIdentifiers)) {
+            var trimmed = tag.trim();
+            if (StringUtils.isNotBlank(trimmed)) {
+                var actual = new StringBuilder();
+                if (Character.isLetterOrDigit(trimmed.charAt(0))) {
+                    actual.append(WORD_BOUNDARY);
+                }
+                actual.append(Pattern.quote(trimmed));
+                if (Character.isLetterOrDigit(trimmed.charAt(trimmed.length() - 1))) {
+                    actual.append(WORD_BOUNDARY);
+                }
+                regexps.add(actual.toString());
+            }
+        }
+
+        return "^.*(" + StringUtils.join(regexps.iterator(), "|") + ")(.*)$";
     }
 
     private String[] splitTags(final String tagIdentifiers) {
@@ -252,13 +278,13 @@ class TaskScanner {
             final String line,
             final Severity severity) {
         var matcher = patterns.get(severity).matcher(line);
-        if (matcher.matches() && matcher.groupCount() == 2) {
+        if (matcher.matches() && matcher.groupCount() == TASK_EXPRESSION_GROUPS) {
             var message = StringUtils.defaultString(matcher.group(2)).trim();
             builder.setMessage(Strings.CS.removeStart(message, ":").trim());
 
             String tag = StringUtils.defaultString(matcher.group(1));
             if (isUppercase) {
-                builder.setType(StringUtils.upperCase(tag));
+                builder.setType(StringUtils.upperCase(tag, Locale.ENGLISH));
             } else {
                 builder.setType(tag);
             }

@@ -9,6 +9,7 @@ import edu.hm.hafner.analysis.Report;
 import hudson.model.Actionable;
 import hudson.model.Run;
 import io.jenkins.plugins.analysis.core.util.BuildFolderFacade;
+import io.jenkins.plugins.analysis.core.util.IssuesStatisticsBuilder;
 import io.jenkins.plugins.analysis.core.util.WarningsQualityGate;
 import io.jenkins.plugins.analysis.core.util.WarningsQualityGate.QualityGateType;
 import io.jenkins.plugins.util.QualityGate.QualityGateCriticality;
@@ -132,6 +133,43 @@ class RunTabTest {
             result.add(new WarningsQualityGate(0, QualityGateType.TOTAL, QualityGateCriticality.UNSTABLE), status, "1");
         }
         return result;
+    }
+
+    @Test
+    void shouldHaveTrendOfSingleToolIfTwoBuildsHaveResults() {
+        Run<?, ?> run = mock(Run.class);
+        var checkstyle = createResultAction("checkstyle", "CheckStyle", 3);
+        var history = mock(History.class);
+        when(checkstyle.createBuildHistory()).thenReturn(history);
+        when(run.getActions(ResultAction.class)).thenReturn(List.of(checkstyle));
+
+        assertThat(new RunTab(run).hasTrend()).isFalse();
+
+        when(history.hasMultipleResults()).thenReturn(true);
+
+        assertThat(new RunTab(run).hasTrend()).isTrue();
+    }
+
+    @Test
+    void shouldHaveTrendOfAllToolsIfTwoBuildsHaveResults() {
+        Run<?, ?> run = mock(Run.class);
+        var actions = List.of(createResultAction("checkstyle", "CheckStyle", 3), createResultAction("pmd", "PMD", 5));
+        actions.forEach(
+                action -> when(action.getResult().getTotals()).thenReturn(new IssuesStatisticsBuilder().build()));
+        when(run.getActions(ResultAction.class)).thenReturn(actions);
+
+        assertThat(new RunTab(run).hasTrend()).isFalse();
+
+        Run<?, ?> previous = mock(Run.class);
+        when(previous.getActions(ResultAction.class)).thenReturn(actions.subList(0, 1));
+        when(run.getPreviousBuild()).thenAnswer(i -> previous);
+
+        assertThat(new RunTab(run).hasTrend()).isTrue();
+    }
+
+    @Test
+    void shouldHaveNoTrendIfTabDoesNotBelongToRun() {
+        assertThat(new RunTab(mock(Actionable.class)).hasTrend()).isFalse();
     }
 
     /**

@@ -194,20 +194,24 @@ public final class AxivionSuite extends Tool {
                 jenkinsCredentials.getUsername(), Secret.toString(jenkinsCredentials.getPassword()));
     }
 
-    private static String expandBaseDir(final Run<?, ?> run, final String baseDir) {
+    @VisibleForTesting
+    static String expandBaseDir(final Run<?, ?> run, final String baseDir) {
         String expandedBasedir;
         try {
             var environmentResolver = new EnvironmentResolver();
 
             expandedBasedir =
                     environmentResolver.expandEnvironmentVariables(run.getEnvironment(TaskListener.NULL), baseDir);
-        } catch (IOException | InterruptedException ignore) {
+        } catch (InterruptedException e) {
+            throw new ParsingCanceledException(e);
+        } catch (IOException ignore) {
             expandedBasedir = baseDir;
         }
         return expandedBasedir;
     }
 
-    private static String expandProjectUrl(final Run<?, ?> run, final String projectUrl) {
+    @VisibleForTesting
+    static String expandProjectUrl(final Run<?, ?> run, final String projectUrl) {
         String expandedUrl;
         try {
             var environmentResolver = new EnvironmentResolver();
@@ -217,7 +221,9 @@ public final class AxivionSuite extends Tool {
             if (!expandedUrl.contains("$")) {
                 expandedUrl = new URI(expandedUrl).toString();
             }
-        } catch (IOException | InterruptedException | URISyntaxException e) {
+        } catch (InterruptedException e) {
+            throw new ParsingCanceledException(e);
+        } catch (IOException | URISyntaxException e) {
             expandedUrl = projectUrl;
         }
         return expandedUrl;

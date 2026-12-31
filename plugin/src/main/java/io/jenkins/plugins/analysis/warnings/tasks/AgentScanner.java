@@ -83,11 +83,16 @@ class AgentScanner extends MasterToSlaveFileCallable<Report> {
                 "Searching for files in workspace '%s' that match the include pattern '%s' and exclude pattern '%s'",
                 workspace, includePattern, excludePattern);
 
+        var scanner = createTaskScanner();
+        if (scanner.isInvalidPattern()) {
+            report.logError("%s", scanner.getErrors());
+            return report;
+        }
+
         var fileFinder = new FileFinder(includePattern, excludePattern);
         var fileNames = fileFinder.find(workspace);
         report.logInfo("-> found %d files that will be scanned", fileNames.length);
         var root = workspace.toPath();
-        var scanner = createTaskScanner();
         report.logInfo(scanner.getTaskTags());
         report.logInfo("Scanning all %d files for open tasks", fileNames.length);
         for (String fileName : fileNames) {

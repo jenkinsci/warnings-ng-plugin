@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.warnings.tasks;
 
-import static edu.hm.hafner.analysis.assertions.Assertions.*;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.*;
 
 import edu.hm.hafner.util.SerializableTest;
 import io.jenkins.plugins.analysis.warnings.tasks.TaskScanner.CaseMode;
@@ -29,6 +29,21 @@ class AgentScannerTest extends SerializableTest<AgentScanner> {
                 includePattern,
                 "",
                 "utf-8");
+    }
+
+    @Test
+    void shouldReportInvalidPatternBeforeScanningFiles() {
+        var scanner = new AgentScanner(
+                ".*(TODO)(.*)", "TODO.*", "", CaseMode.CASE_SENSITIVE, MatcherMode.REGEXP_MATCH, "**/*", "", "utf-8");
+        var report = scanner.invoke(
+                getResourceAsFile("RAC.CharacterConsts-UTF8-BOM.pas")
+                        .getParent()
+                        .toFile(),
+                null);
+
+        assertThat(report).hasSize(0);
+        assertThat(report.getErrorMessages()).hasSize(1);
+        assertThat(report.getErrorMessages().get(0)).contains("exactly two capturing groups", "TODO.*");
     }
 
     @Test

@@ -36,19 +36,17 @@
     <maven.deploy.skip>false</maven.deploy.skip>
 
     <!-- Library Dependencies Versions -->
-    <analysis-model-tests.version>14.21.0</analysis-model-tests.version>
     <pull-request-monitoring.version>335.v525cd64ec76b_</pull-request-monitoring.version>
-    <coverage-model.version>0.88.0</coverage-model.version>
 
     <eclipse-collections.version>9.2.0</eclipse-collections.version>
 
     <!-- Test Library Dependencies Versions -->
-    <xmlunit.version>2.14.0</xmlunit.version>
+    <xmlunit.version>2.14.1</xmlunit.version>
     <jmh.version>1.37</jmh.version>
     <testcontainers.version>2.0.5</testcontainers.version>
 
     <!-- Jenkins Plug-in Dependencies Versions -->
-    <metrics-aggregation.version>2.247.vb_cc7a_3174fb_e</metrics-aggregation.version>
+    <metrics-aggregation.version>2.301.v32da_c76a_4e5a_</metrics-aggregation.version>
     <flexible-publish.version>0.17</flexible-publish.version>
     <form-element-path.version>1.12</form-element-path.version>
 
@@ -71,6 +69,12 @@
         <artifactId>data-tables-api</artifactId>
         <version>2.3.8-1673.vf661a_d2c895c</version>
         <classifier>tests</classifier>
+      </dependency>
+      <!-- Minimum version that provides the details link of the treemap -->
+      <dependency>
+        <groupId>io.jenkins.plugins</groupId>
+        <artifactId>echarts-api</artifactId>
+        <version>6.1.0-1400.va_e72464c2d40</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -233,50 +237,6 @@
           <artifactId>warnings-ng</artifactId>
         </exclusion>
       </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>edu.hm.hafner</groupId>
-      <artifactId>analysis-model</artifactId>
-      <version>${analysis-model-tests.version}</version>
-      <classifier>tests</classifier>
-      <scope>test</scope>
-      <exclusions>
-        <exclusion>
-          <groupId>com.github.spotbugs</groupId>
-          <artifactId>spotbugs-annotations</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>com.google.errorprone</groupId>
-          <artifactId>error_prone_annotations</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>commons-io</groupId>
-          <artifactId>commons-io</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>edu.hm.hafner</groupId>
-          <artifactId>codingstyle</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>jaxen</groupId>
-          <artifactId>jaxen</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.apache.commons</groupId>
-          <artifactId>commons-lang3</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.ow2.asm</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>edu.hm.hafner</groupId>
-      <artifactId>coverage-model</artifactId>
-      <version>${coverage-model.version}</version>
-      <classifier>tests</classifier>
-      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>io.jenkins</groupId>
@@ -503,6 +463,13 @@
       <artifactId>testcontainers</artifactId>
       <version>${testcontainers.version}</version>
       <scope>test</scope>
+      <exclusions>
+        <!-- Use the version of the jackson-annotations2-api plugin -->
+        <exclusion>
+          <groupId>com.fasterxml.jackson.core</groupId>
+          <artifactId>jackson-annotations</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.testcontainers</groupId>
@@ -583,12 +550,17 @@
         <groupId>org.assertj</groupId>
         <artifactId>assertj-assertions-generator-maven-plugin</artifactId>
         <configuration>
+          <classes>
+            <param>edu.hm.hafner.coverage.Node</param>
+            <param>edu.hm.hafner.coverage.FileNode</param>
+          </classes>
           <packages>
             <package>io.jenkins.plugins.analysis.core.columns</package>
             <package>io.jenkins.plugins.analysis.core.scm</package>
             <package>io.jenkins.plugins.analysis.core.model</package>
             <package>io.jenkins.plugins.analysis.core.util</package>
             <package>io.jenkins.plugins.analysis.warnings</package>
+            <package>edu.hm.hafner.analysis</package>
           </packages>
           <excludes combine.children="append">
             <exclude>.*Thresholds</exclude>
@@ -599,6 +571,10 @@
             <exclude>.*ResultSelector.*</exclude>
             <exclude>.*Benchmark.*</exclude>
             <exclude>.*TaskScanner.*</exclude>
+            <exclude>edu\.hm\.hafner\.analysis\.(parser|registry|util)\..*</exclude>
+            <exclude>.*SecureDigester.*</exclude>
+            <!-- These classes are covered by the hand-written class IssuesDetailAssert -->
+            <exclude>.*\.(IssuesDetail|FixedWarningsDetail)</exclude>
           </excludes>
           <entryPointClassPackage>io.jenkins.plugins.analysis.core.assertions</entryPointClassPackage>
         </configuration>

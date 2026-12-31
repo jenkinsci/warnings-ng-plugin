@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import hudson.model.Run;
+import io.jenkins.plugins.analysis.core.model.AnalysisResult;
 import io.jenkins.plugins.analysis.core.model.ResultAction;
 import io.jenkins.plugins.analysis.core.model.RunTab;
 import io.jenkins.plugins.analysis.core.model.StaticAnalysisLabelProvider;
+import io.jenkins.plugins.analysis.core.util.IssuesStatisticsBuilder;
 import io.jenkins.plugins.metrics.model.TileSize;
 import io.jenkins.plugins.metrics.model.TrendChartDefinition;
 import java.util.List;
@@ -29,6 +31,28 @@ class WarningsTrendChartProviderTest {
     @Test
     void shouldHaveNoChartsWithoutResults() {
         assertThat(new WarningsTrendChartProvider().createCharts(createRun())).isEmpty();
+    }
+
+    @Test
+    void shouldHaveNoChartsForResultsOfSingleBuild() {
+        var spotbugs = createAction("spotbugs", "SpotBugs");
+        var pmd = createAction("pmd", "PMD");
+
+        assertThat(new WarningsTrendChartProvider().createCharts(createRunWithoutHistory(spotbugs)))
+                .isEmpty();
+        assertThat(new WarningsTrendChartProvider().createCharts(createRunWithoutHistory(spotbugs, pmd)))
+                .isEmpty();
+    }
+
+    @Test
+    void shouldSkipChartsOfNewTool() {
+        var spotbugs = createAction("spotbugs", "SpotBugs");
+        var run = createRunWithoutHistory(spotbugs, createAction("pmd", "PMD"));
+        addPreviousBuild(run, spotbugs);
+
+        assertThat(new WarningsTrendChartProvider().createCharts(run))
+                .extracting(TrendChartDefinition::getId)
+                .containsExactly("all", "spotbugs", "spotbugs.new-fixed");
     }
 
     @Test
@@ -76,9 +100,8 @@ class WarningsTrendChartProviderTest {
 
     @Test
     void shouldLinkToToolsWithoutWarningsTab() {
-        var actions = List.of(createAction("spotbugs", "SpotBugs"), createAction("pmd", "PMD"));
-        Run<?, ?> run = mock(Run.class);
-        when(run.getActions(ResultAction.class)).thenReturn(actions);
+        var run = createRun(createAction("spotbugs", "SpotBugs"), createAction("pmd", "PMD"));
+        when(run.getAction(RunTab.class)).thenReturn(null);
 
         var charts = new WarningsTrendChartProvider().createCharts(run);
 
@@ -89,6 +112,18 @@ class WarningsTrendChartProviderTest {
     }
 
     private Run<?, ?> createRun(final ResultAction... actions) {
+        var run = createRunWithoutHistory(actions);
+        addPreviousBuild(run, actions);
+        return run;
+    }
+
+    private void addPreviousBuild(final Run<?, ?> run, final ResultAction... actions) {
+        Run<?, ?> previous = mock(Run.class);
+        when(previous.getActions(ResultAction.class)).thenReturn(List.of(actions));
+        when(run.getPreviousBuild()).thenAnswer(i -> previous);
+    }
+
+    private Run<?, ?> createRunWithoutHistory(final ResultAction... actions) {
         Run<?, ?> run = mock(Run.class);
         when(run.getActions(ResultAction.class)).thenReturn(List.of(actions));
         var runTab = mock(RunTab.class);
@@ -104,6 +139,9 @@ class WarningsTrendChartProviderTest {
         when(labelProvider.getName()).thenReturn(name);
         when(action.getLabelProvider()).thenReturn(labelProvider);
         when(action.getUrlName()).thenReturn(id);
+        var result = mock(AnalysisResult.class);
+        when(result.getTotals()).thenReturn(new IssuesStatisticsBuilder().build());
+        when(action.getResult()).thenReturn(result);
         return action;
     }
 }
