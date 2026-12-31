@@ -39,6 +39,7 @@ public record FilterConfig(List<RegexpFilter> filters, String filesFilter) imple
      * @return a {@link FileNameFilter} for the configured files, or a {@link NullFileNameFilter} if no
      *         filter file has been configured or if it cannot be read
      */
+    @SuppressWarnings("PMD.DoNotUseThreads")
     public FileNameFilter readFileNameFilter(final FilePath workspace, final FilteredLog log) {
         if (filesFilter == null || filesFilter.isBlank()) {
             return new NullFileNameFilter();

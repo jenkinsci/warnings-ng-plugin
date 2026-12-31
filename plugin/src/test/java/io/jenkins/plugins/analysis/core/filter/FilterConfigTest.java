@@ -25,14 +25,15 @@ class FilterConfigTest {
     private Path workspace;
 
     @Test
+    @SuppressWarnings({"PMD.DoNotUseThreads", "PMD.ControlFlowInTest"})
     void shouldPreserveInterruptionWhenReadingFilter() throws Exception {
-        var workspace = mock(FilePath.class);
-        when(workspace.isDescendant("include.txt")).thenThrow(new InterruptedException("cancelled"));
+        var mockWorkspace = mock(FilePath.class);
+        when(mockWorkspace.isDescendant("include.txt")).thenThrow(new InterruptedException("cancelled"));
         var config = new FilterConfig(List.of(), "include.txt");
         var log = new FilteredLog("test");
 
         try {
-            assertThat(config.readFileNameFilter(workspace, log)).isInstanceOf(NullFileNameFilter.class);
+            assertThat(config.readFileNameFilter(mockWorkspace, log)).isInstanceOf(NullFileNameFilter.class);
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
         } finally {
             Thread.interrupted();
