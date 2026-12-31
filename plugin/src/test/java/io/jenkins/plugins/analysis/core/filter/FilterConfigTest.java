@@ -1,14 +1,17 @@
 package io.jenkins.plugins.analysis.core.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import edu.hm.hafner.analysis.Issue;
 import edu.hm.hafner.analysis.IssueBuilder;
+import edu.hm.hafner.analysis.ParsingCanceledException;
 import edu.hm.hafner.util.FilteredLog;
 import hudson.FilePath;
 import java.io.IOException;
+import java.nio.channels.ClosedByInterruptException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -25,16 +28,44 @@ class FilterConfigTest {
     private Path workspace;
 
     @Test
-    @SuppressWarnings({"PMD.DoNotUseThreads", "PMD.ControlFlowInTest"})
-    void shouldPreserveInterruptionWhenReadingFilter() throws Exception {
+    void shouldCancelWhenReadingFilterIsInterrupted() throws Exception {
         var mockWorkspace = mock(FilePath.class);
         when(mockWorkspace.isDescendant("include.txt")).thenThrow(new InterruptedException("cancelled"));
         var config = new FilterConfig(List.of(), "include.txt");
         var log = new FilteredLog("test");
 
+        assertThatThrownBy(() -> config.readFileNameFilter(mockWorkspace, log))
+                .isInstanceOf(ParsingCanceledException.class)
+                .hasCauseInstanceOf(InterruptedException.class);
+    }
+
+    @Test
+    void shouldCancelWhenFileReadIsClosedByInterrupt() throws Exception {
+        var mockWorkspace = mock(FilePath.class);
+        var file = mock(FilePath.class);
+        when(mockWorkspace.isDescendant("include.txt")).thenReturn(true);
+        when(mockWorkspace.child("include.txt")).thenReturn(file);
+        when(file.readToString()).thenThrow(new ClosedByInterruptException());
+        var config = new FilterConfig(List.of(), "include.txt");
+        var log = new FilteredLog("test");
+
+        assertThatThrownBy(() -> config.readFileNameFilter(mockWorkspace, log))
+                .isInstanceOf(ParsingCanceledException.class)
+                .hasCauseInstanceOf(ClosedByInterruptException.class);
+    }
+
+    @Test
+    @SuppressWarnings({"PMD.DoNotUseThreads", "PMD.ControlFlowInTest"})
+    void shouldCancelWhenReadingAnInterruptedLocalFile() throws IOException {
+        write("include.txt", "src/File.ts\n");
+        var config = new FilterConfig(List.of(), "include.txt");
+        var localWorkspace = new FilePath(workspace.toFile());
+        var log = new FilteredLog("test");
+
         try {
-            assertThat(config.readFileNameFilter(mockWorkspace, log)).isInstanceOf(NullFileNameFilter.class);
-            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+            Thread.currentThread().interrupt();
+            assertThatThrownBy(() -> config.readFileNameFilter(localWorkspace, log))
+                    .isInstanceOf(ParsingCanceledException.class);
         } finally {
             Thread.interrupted();
         }
