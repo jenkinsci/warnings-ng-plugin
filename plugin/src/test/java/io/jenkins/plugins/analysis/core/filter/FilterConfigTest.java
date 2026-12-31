@@ -45,7 +45,7 @@ class FilterConfigTest {
         var file = mock(FilePath.class);
         when(mockWorkspace.isDescendant("include.txt")).thenReturn(true);
         when(mockWorkspace.child("include.txt")).thenReturn(file);
-        when(file.readToString()).thenThrow(new ClosedByInterruptException());
+        when(file.readToString()).thenThrow(ClosedByInterruptException.class);
         var config = new FilterConfig(List.of(), "include.txt");
         var log = new FilteredLog("test");
 
