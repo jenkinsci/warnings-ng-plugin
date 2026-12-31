@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.core.model;
 
-import static edu.hm.hafner.analysis.assertions.Assertions.assertThatThrownBy;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;

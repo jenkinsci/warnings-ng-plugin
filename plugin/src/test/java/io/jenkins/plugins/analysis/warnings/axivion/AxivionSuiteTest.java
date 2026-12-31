@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.warnings.axivion;
 
-import static edu.hm.hafner.analysis.assertions.Assertions.assertThatThrownBy;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
