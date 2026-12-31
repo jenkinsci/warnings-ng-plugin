@@ -231,7 +231,7 @@ public class DetailFactory {
                     filterUnchanged(newIssues),
                     filterUnchanged(outstandingIssues),
                     EMPTY,
-                    Messages.Modified_Warnings_Header(),
+                    Messages.Unchanged_Warnings_Header(),
                     url,
                     labelProvider,
                     sourceEncoding);

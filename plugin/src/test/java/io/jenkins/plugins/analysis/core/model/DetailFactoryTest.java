@@ -124,6 +124,31 @@ class DetailFactoryTest {
     }
 
     @Test
+    void shouldDistinguishUnchangedCodeFromModifiedCodeInDetails() {
+        var modified = createTrendDetails(
+                "modified",
+                createResult(),
+                ALL_ISSUES,
+                NEW_ISSUES,
+                OUTSTANDING_ISSUES,
+                FIXED_ISSUES,
+                createParent(),
+                IssuesDetail.class);
+        var unchanged = createTrendDetails(
+                "unchanged",
+                createResult(),
+                ALL_ISSUES,
+                NEW_ISSUES,
+                OUTSTANDING_ISSUES,
+                FIXED_ISSUES,
+                createParent(),
+                IssuesDetail.class);
+
+        assertThat(modified.getDisplayName()).isEqualTo("Warnings in Modified Code");
+        assertThat(unchanged.getDisplayName()).isEqualTo("Warnings in Unchanged Code");
+    }
+
+    @Test
     void shouldReturnAllIssues() {
         var details = createTrendDetails(
                 "all",
