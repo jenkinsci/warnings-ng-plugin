@@ -1,6 +1,6 @@
 package io.jenkins.plugins.analysis.warnings.tasks;
 
-import static edu.hm.hafner.analysis.assertions.Assertions.assertThat;
+import static io.jenkins.plugins.analysis.core.assertions.Assertions.assertThat;
 
 import hudson.model.FreeStyleProject;
 import io.jenkins.plugins.analysis.core.steps.IssuesRecorder;
