@@ -1,5 +1,6 @@
 package io.jenkins.plugins.analysis.core.charts;
 
+import edu.hm.hafner.analysis.Severity;
 import edu.hm.hafner.echarts.line.SeriesBuilder;
 import io.jenkins.plugins.analysis.core.util.AnalysisBuildResult;
 import io.jenkins.plugins.analysis.core.util.HealthDescriptor;
@@ -37,10 +38,18 @@ public class HealthSeriesBuilder extends SeriesBuilder<AnalysisBuildResult> {
         int remainder = current.getTotalSize();
 
         if (healthDescriptor.isEnabled()) {
-            series.put(HEALTHY, (double) Math.min(remainder, healthDescriptor.getHealthy()));
+            int healthy = healthDescriptor.getHealthy();
+            if (healthy == 0) {
+                boolean isHealthy = countRelevantIssues(current) == 0;
+                series.put(HEALTHY, isHealthy ? remainder : 0.0);
+                series.put(BETWEEN, 0.0);
+                series.put(UNHEALTHY, isHealthy ? 0.0 : remainder);
+                return series;
+            }
+            series.put(HEALTHY, (double) Math.min(remainder, healthy));
 
-            int range = healthDescriptor.getUnhealthy() - healthDescriptor.getHealthy();
-            remainder -= healthDescriptor.getHealthy();
+            int range = healthDescriptor.getUnhealthy() - healthy;
+            remainder -= healthy;
             if (remainder > 0) {
                 series.put(BETWEEN, (double) Math.min(remainder, range));
                 remainder -= range;
@@ -54,5 +63,20 @@ public class HealthSeriesBuilder extends SeriesBuilder<AnalysisBuildResult> {
         }
 
         return series;
+    }
+
+    /**
+     * Uses the same severity threshold as {@code HealthReportBuilder}.
+     *
+     * @param current
+     *         the current build result
+     * @return the number of issues at or above the minimum severity
+     */
+    private int countRelevantIssues(final AnalysisBuildResult current) {
+        int count = 0;
+        for (Severity severity : Severity.collectSeveritiesFrom(healthDescriptor.getMinimumSeverity())) {
+            count += current.getTotalSizeOf(severity);
+        }
+        return count;
     }
 }
