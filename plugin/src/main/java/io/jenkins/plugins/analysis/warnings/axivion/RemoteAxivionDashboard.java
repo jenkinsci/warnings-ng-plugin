@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import edu.hm.hafner.analysis.ParsingException;
+import edu.hm.hafner.util.VisibleForTesting;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -67,6 +68,10 @@ class RemoteAxivionDashboard implements AxivionDashboard {
             httpget.removeHeader(userAgent);
             httpget.addHeader(new BasicHeader(X_AXIVION_USER_AGENT, FALL_USER_AGENT));
             try (var legacyResponse = client.execute(httpget)) {
+                int statusCode = legacyResponse.getStatusLine().getStatusCode();
+                if (statusCode != HTTP_STATUS_OK) {
+                    throw new ParsingException("Cannot retrieve information from dashboard: HTTP " + statusCode);
+                }
                 return convertToJson(legacyResponse);
             }
         } catch (IOException | URISyntaxException e) {
@@ -74,8 +79,13 @@ class RemoteAxivionDashboard implements AxivionDashboard {
         }
     }
 
-    private JsonObject convertToJson(final HttpResponse response) throws IOException {
-        try (var is = response.getEntity().getContent()) {
+    @VisibleForTesting
+    JsonObject convertToJson(final HttpResponse response) throws IOException {
+        var entity = response.getEntity();
+        if (entity == null) {
+            throw new ParsingException("Response without a json body");
+        }
+        try (var is = entity.getContent()) {
             if (is == null) {
                 throw new ParsingException("Response without a json body");
             }
