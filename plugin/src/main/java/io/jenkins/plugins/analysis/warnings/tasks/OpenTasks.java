@@ -276,15 +276,15 @@ public class OpenTasks extends Tool {
          *         the project that is configured
          * @param example
          *         the text to be scanned for open tasks
-         * @param high
+         * @param highTags
          *         tag identifiers indicating high priority
-         * @param normal
+         * @param normalTags
          *         tag identifiers indicating normal priority
-         * @param low
+         * @param lowTags
          *         tag identifiers indicating low priority
          * @param ignoreCase
          *         if the case should be ignored during matching
-         * @param asRegexp
+         * @param isRegularExpression
          *         if the identifiers should be treated as regular expression
          *
          * @return validation result
@@ -293,21 +293,21 @@ public class OpenTasks extends Tool {
         public FormValidation doCheckExample(
                 @AncestorInPath final BuildableItem project,
                 @QueryParameter final String example,
-                @QueryParameter final String high,
-                @QueryParameter final String normal,
-                @QueryParameter final String low,
+                @QueryParameter final String highTags,
+                @QueryParameter final String normalTags,
+                @QueryParameter final String lowTags,
                 @QueryParameter final boolean ignoreCase,
-                @QueryParameter final boolean asRegexp) {
+                @QueryParameter final boolean isRegularExpression) {
             if (StringUtils.isEmpty(example) || !JENKINS.hasPermission(Item.CONFIGURE, project)) {
                 return FormValidation.ok();
             }
 
             var builder = new TaskScannerBuilder();
-            var scanner = builder.setHighTasks(high)
-                    .setNormalTasks(normal)
-                    .setLowTasks(low)
+            var scanner = builder.setHighTasks(highTags)
+                    .setNormalTasks(normalTags)
+                    .setLowTasks(lowTags)
                     .setCaseMode(ignoreCase ? CaseMode.IGNORE_CASE : CaseMode.CASE_SENSITIVE)
-                    .setMatcherMode(asRegexp ? MatcherMode.REGEXP_MATCH : MatcherMode.STRING_MATCH)
+                    .setMatcherMode(isRegularExpression ? MatcherMode.REGEXP_MATCH : MatcherMode.STRING_MATCH)
                     .build();
 
             if (scanner.isInvalidPattern()) {
