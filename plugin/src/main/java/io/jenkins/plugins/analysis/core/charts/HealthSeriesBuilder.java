@@ -37,7 +37,7 @@ public class HealthSeriesBuilder extends SeriesBuilder<AnalysisBuildResult> {
         Map<String, Double> series = new HashMap<>();
         int remainder = current.getTotalSize();
 
-        if (healthDescriptor.isEnabled()) {
+        if (healthDescriptor.isValid()) {
             int healthy = healthDescriptor.getHealthy();
             if (healthy == 0) {
                 boolean isHealthy = countRelevantIssues(current) == 0;
@@ -58,7 +58,7 @@ public class HealthSeriesBuilder extends SeriesBuilder<AnalysisBuildResult> {
                 series.put(BETWEEN, 0.0);
                 series.put(UNHEALTHY, 0.0);
             }
-        } else { // at least a graph should be shown if the health reporting has been disabled in the meantime
+        } else { // Show the total when health reporting is disabled or the thresholds are invalid.
             series.put(TOTAL, (double) current.getTotalSize());
         }
 
