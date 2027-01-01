@@ -38,7 +38,7 @@ public class HealthTrendChart implements TrendChart {
 
         var model = new LinesChartModel(dataSet);
 
-        if (healthDescriptor.isEnabled()) {
+        if (healthDescriptor.isValid()) {
             var healthy = createSeries(Messages.Healthy_Name(), JenkinsPalette.GREEN);
             healthy.addAll(dataSet.getSeries(HealthSeriesBuilder.HEALTHY));
             var intermediate = createSeries(Messages.Satisfactory_Name(), JenkinsPalette.YELLOW);

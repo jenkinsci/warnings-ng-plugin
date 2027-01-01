@@ -115,10 +115,10 @@ class HealthSeriesBuilderTest {
         return healthDescriptor;
     }
 
-    private static HealthDescriptor createDescriptor(final boolean isEnabled) {
+    private static HealthDescriptor createDescriptor(final boolean isValid) {
         HealthDescriptor descriptor = mock(HealthDescriptor.class);
-        if (isEnabled) {
-            when(descriptor.isEnabled()).thenReturn(true);
+        if (isValid) {
+            when(descriptor.isValid()).thenReturn(true);
         }
         return descriptor;
     }

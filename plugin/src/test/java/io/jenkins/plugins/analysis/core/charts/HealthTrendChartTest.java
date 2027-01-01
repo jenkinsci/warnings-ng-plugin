@@ -13,6 +13,8 @@ import io.jenkins.plugins.analysis.core.util.HealthDescriptor;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Tests the class {@link HealthTrendChart}.
@@ -79,6 +81,19 @@ class HealthTrendChartTest {
         assertThatJson(model).node("domainAxisLabels").isArray().containsExactly("#1", "#2", "#3", "#4");
         assertThatJson(model).node("series").isArray().hasSize(1);
         assertThat(healthDescriptor.isEnabled()).isFalse();
+        assertThat(model.getSeries().get(0).getName()).isEqualTo("Total (health report disabled)");
+        verifySeries(model, 0, 0, 5, 10, 15);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"5, 0", "5, 5", "5, 3"})
+    void shouldCreateFallbackChartIfThresholdsAreInvalid(final int healthy, final int unhealthy) {
+        var healthDescriptor = new HealthDescriptor(healthy, unhealthy, Severity.WARNING_NORMAL);
+        var chart = new HealthTrendChart(healthDescriptor);
+
+        var model = chart.create(createBuildResults(), new ChartModelConfiguration());
+
+        assertThat(model.getSeries()).hasSize(1);
         assertThat(model.getSeries().get(0).getName()).isEqualTo("Total (health report disabled)");
         verifySeries(model, 0, 0, 5, 10, 15);
     }
