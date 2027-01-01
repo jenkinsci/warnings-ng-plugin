@@ -134,6 +134,25 @@ class AnnotatedReportTest {
         }
     }
 
+    @Test
+    void shouldCreateDefensiveCopiesWhenAddingRepositoryStatistics() {
+        var repositoryStatistics = createRepositoryStatisticsWithFileStatistics();
+        var sut = new AnnotatedReport("sut");
+
+        sut.addRepositoryStatistics(repositoryStatistics);
+
+        var aggregatedStats = sut.getStatistics();
+        assertThat(aggregatedStats.getFiles()).isEqualTo(repositoryStatistics.getFiles());
+
+        for (String fileName : repositoryStatistics.getFiles()) {
+            var originalFileStats = repositoryStatistics.get(fileName);
+            var aggregatedFileStats = aggregatedStats.get(fileName);
+
+            assertThat(aggregatedFileStats.getCommits()).isEqualTo(originalFileStats.getCommits());
+            assertThat(aggregatedFileStats.getCommits()).isNotSameAs(originalFileStats.getCommits());
+        }
+    }
+
     private RepositoryStatistics createRepositoryStatisticsWithFileStatistics() {
         var statistics = new RepositoryStatistics();
         var treeStringBuilder = new TreeStringBuilder();

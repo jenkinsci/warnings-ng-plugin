@@ -290,7 +290,7 @@ public class AnnotatedReport implements Serializable {
      *         the additional statistic
      */
     public void addRepositoryStatistics(final RepositoryStatistics statistics) {
-        aggregatedRepositoryStatistics.addAll(statistics);
+        aggregatedRepositoryStatistics.addAll(copyOf(statistics));
     }
 
     /**
