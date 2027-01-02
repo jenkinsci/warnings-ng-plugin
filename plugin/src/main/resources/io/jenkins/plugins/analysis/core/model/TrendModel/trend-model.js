@@ -6,6 +6,9 @@
     const TOOL_SELECTOR = '#wng-trend-tool';
     const CHART_TYPE_SELECTOR = '#wng-trend-chart-type';
     const BUILDS_SELECTOR = '#wng-trend-builds';
+    const AREA_SELECTOR = '#wng-trend-area';
+    const AREA_CONTROL_SELECTOR = '#wng-trend-area-control';
+    const ZERO_AXIS_SELECTOR = '#wng-trend-zero-axis';
     const FOOTER_SELECTOR = '.page-footer';
     const TOOL_ICON_SELECTOR = '.wng-app-bar__tool-icon';
     const HIDDEN_CLASS = 'jenkins-hidden';
@@ -18,14 +21,18 @@
     const DEFAULT_NUMBER_OF_BUILDS = 50;
 
     // The trend page shows all tools of a run, so the settings are not stored per report ID. Only the chart type
-    // is stored per tool, since each tool provides a different set of chart types.
+    // is stored per tool, since each tool provides a different set of chart types. The style of the chart (filled areas
+    // and start of the Y-axis) is stored per chart type, since each chart type has different default values.
     const STORAGE_PREFIX = 'wng-trend-';
     const TOOL_KEY = 'tool';
     const BUILDS_KEY = 'builds';
     const CHART_KEY = 'chart-';
+    const AREA_KEY = 'area-';
+    const ZERO_AXIS_KEY = 'zero-axis-';
 
     let resizeTimeout;
     let buildNumbers = []; // numbers of the builds on the X-axis
+    let chartModel = null; // model of the visible chart with the default style
 
     function readStorage(key) {
         try {
@@ -161,6 +168,60 @@
         }
     }
 
+    function readStyleOption(key, defaultValue) {
+        const stored = readStorage(key + $(CHART_TYPE_SELECTOR).val());
+        return stored === null ? defaultValue : stored === 'true';
+    }
+
+    // Shows the stored style of the selected chart type, or the default style of the chart if nothing has been stored
+    // yet. Charts with stacked series always use filled areas, so the corresponding checkbox is hidden.
+    function updateStyleControls() {
+        const isStacked = chartModel.series.some(series => series.stack);
+        $(AREA_CONTROL_SELECTOR).toggleClass(HIDDEN_CLASS, isStacked);
+        const isAreaChart = echartsJenkinsApi.isAreaChart(chartModel);
+        $(AREA_SELECTOR).prop('checked', isStacked ? isAreaChart : readStyleOption(AREA_KEY, isAreaChart));
+        $(ZERO_AXIS_SELECTOR).prop('checked', readStyleOption(ZERO_AXIS_KEY, chartModel.zeroBasedYAxis));
+    }
+
+    // Renders the chart with the selected style.
+    function drawChart() {
+        const element = document.getElementById(CHART_ID);
+        const existing = echarts.getInstanceByDom(element);
+        if (existing) {
+            existing.dispose();
+        }
+        const styledModel = echartsJenkinsApi.applyLineChartStyle(chartModel, {
+            areaChart: $(AREA_SELECTOR).is(':checked'),
+            zeroBasedYAxis: $(ZERO_AXIS_SELECTOR).is(':checked')
+        });
+        echartsJenkinsApi.renderConfigurableZoomableTrendChart(CHART_ID, styledModel, null, null);
+        element.echart.getZr().on('click', openClickedBuild);
+        resizeChart();
+    }
+
+    // Some browsers show a text cursor after a click on the label of a checkbox. Selected text is not changed.
+    function removeTextCursor() {
+        const selection = window.getSelection();
+        if (selection && selection.isCollapsed) {
+            selection.removeAllRanges();
+        }
+    }
+
+    // Stores the changed style and renders the same model again: the visible series and the zoom are not changed.
+    function changeStyle(key, checkbox) {
+        removeTextCursor();
+        writeStorage(key + $(CHART_TYPE_SELECTOR).val(), String(checkbox.checked));
+        if (chartModel === null) {
+            return;
+        }
+        const {legend, dataZoom} = document.getElementById(CHART_ID).echart.getOption();
+        drawChart();
+        document.getElementById(CHART_ID).echart.setOption({
+            legend: {selected: legend[0].selected},
+            dataZoom: dataZoom.map(zoom => ({start: zoom.start, end: zoom.end}))
+        });
+    }
+
     let latestTrendRequest = 0;
 
     function renderTrendChart() {
@@ -173,17 +234,11 @@
             if (request !== latestTrendRequest) {
                 return;
             }
-            const element = document.getElementById(CHART_ID);
-            const existing = echarts.getInstanceByDom(element);
-            if (existing) {
-                existing.dispose();
-            }
             // the model is serialized on the server, so the response is a JSON string that contains JSON
-            const model = typeof t.responseJSON === 'string' ? JSON.parse(t.responseJSON) : t.responseJSON;
-            echartsJenkinsApi.renderConfigurableZoomableTrendChart(CHART_ID, model, null, null);
-            buildNumbers = model.buildNumbers;
-            element.echart.getZr().on('click', openClickedBuild);
-            resizeChart();
+            chartModel = typeof t.responseJSON === 'string' ? JSON.parse(t.responseJSON) : t.responseJSON;
+            buildNumbers = chartModel.buildNumbers;
+            updateStyleControls();
+            drawChart();
         });
     }
 
@@ -198,6 +253,13 @@
         });
         $([CHART_TYPE_SELECTOR, BUILDS_SELECTOR].join(', ')).on('change', function () {
             renderTrendChart();
+        });
+
+        $(AREA_SELECTOR).on('change', function () {
+            changeStyle(AREA_KEY, this);
+        });
+        $(ZERO_AXIS_SELECTOR).on('change', function () {
+            changeStyle(ZERO_AXIS_KEY, this);
         });
 
         $(window).on('resize', function () {

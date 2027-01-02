@@ -36,6 +36,20 @@
           </div>
         </div>
 
+        <div id="wng-trend-area-control" class="wng-app-bar__control jenkins-hidden" tooltip="${%area-tooltip}">
+          <span class="jenkins-checkbox">
+            <input id="wng-trend-area" type="checkbox"/>
+            <label for="wng-trend-area">${%area-title}</label>
+          </span>
+        </div>
+
+        <div class="wng-app-bar__control" tooltip="${%zero-axis-tooltip}">
+          <span class="jenkins-checkbox">
+            <input id="wng-trend-zero-axis" type="checkbox"/>
+            <label for="wng-trend-zero-axis">${%zero-axis-title}</label>
+          </span>
+        </div>
+
         <div class="wng-app-bar__control" tooltip="${%builds-tooltip}">
           <label for="wng-trend-builds">${%builds-title}:</label>
           <input id="wng-trend-builds" class="jenkins-input wng-app-bar__number" type="number"

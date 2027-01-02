@@ -70,11 +70,11 @@
         <version>2.3.8-1673.vf661a_d2c895c</version>
         <classifier>tests</classifier>
       </dependency>
-      <!-- Minimum version that provides the details link of the treemap -->
+      <!-- Minimum version that can change the style of line charts -->
       <dependency>
         <groupId>io.jenkins.plugins</groupId>
         <artifactId>echarts-api</artifactId>
-        <version>6.1.0-1400.va_e72464c2d40</version>
+        <version>6.1.0-1482.vc075ff47c1d6</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
