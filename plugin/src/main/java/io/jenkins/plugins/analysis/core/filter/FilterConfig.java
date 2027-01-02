@@ -1,9 +1,11 @@
 package io.jenkins.plugins.analysis.core.filter;
 
+import edu.hm.hafner.analysis.ParsingCanceledException;
 import edu.hm.hafner.util.FilteredLog;
 import hudson.FilePath;
 import java.io.IOException;
 import java.io.Serializable;
+import java.nio.channels.ClosedByInterruptException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.logging.Logger;
@@ -38,9 +40,10 @@ public record FilterConfig(List<RegexpFilter> filters, String filesFilter) imple
      *
      * @return a {@link FileNameFilter} for the configured files, or a {@link NullFileNameFilter} if no
      *         filter file has been configured or if it cannot be read
+     * @throws ParsingCanceledException if reading the filter is interrupted
      */
     public FileNameFilter readFileNameFilter(final FilePath workspace, final FilteredLog log) {
-        if (filesFilter == null || filesFilter.isBlank()) {
+        if (!hasFileFilter()) {
             return new NullFileNameFilter();
         }
         if (workspace == null) {
@@ -67,6 +70,7 @@ public record FilterConfig(List<RegexpFilter> filters, String filesFilter) imple
             return new NullFileNameFilter();
         }
 
+        checkInterruption();
         try {
             // The workspace is the parent and safePath the relative child: isDescendant() resolves symlinks
             // segment by segment, so it also rejects a path that escapes the workspace through a link.
@@ -91,10 +95,23 @@ public record FilterConfig(List<RegexpFilter> filters, String filesFilter) imple
             log.logInfo("Restricting issues to the %d files listed in '%s'", files.size(), filesFilter);
 
             return new FileNameFilter(files);
-        } catch (IOException | InterruptedException exception) {
+        } catch (InterruptedException | ClosedByInterruptException exception) {
+            throw new ParsingCanceledException(exception);
+        } catch (IOException exception) {
             log.logException(exception, "Cannot read the filter file '%s'", filesFilter);
 
             return new NullFileNameFilter();
+        }
+    }
+
+    private boolean hasFileFilter() {
+        return filesFilter != null && !filesFilter.isBlank();
+    }
+
+    @SuppressWarnings("PMD.DoNotUseThreads")
+    private static void checkInterruption() {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new ParsingCanceledException(new InterruptedException("Filter file reading was interrupted"));
         }
     }
 
