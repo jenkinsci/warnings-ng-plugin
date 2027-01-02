@@ -40,6 +40,7 @@ public record FilterConfig(List<RegexpFilter> filters, String filesFilter) imple
      *
      * @return a {@link FileNameFilter} for the configured files, or a {@link NullFileNameFilter} if no
      *         filter file has been configured or if it cannot be read
+     * @throws ParsingCanceledException if reading the filter is interrupted
      */
     public FileNameFilter readFileNameFilter(final FilePath workspace, final FilteredLog log) {
         if (!hasFileFilter()) {
