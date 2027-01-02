@@ -7,6 +7,7 @@ import edu.hm.hafner.analysis.IssueBuilder;
 import edu.hm.hafner.analysis.Report;
 import edu.hm.hafner.util.TreeString;
 import edu.hm.hafner.util.TreeStringBuilder;
+import io.jenkins.plugins.forensics.blame.Blames;
 import io.jenkins.plugins.forensics.miner.CommitDiffItem;
 import io.jenkins.plugins.forensics.miner.RepositoryStatistics;
 import java.util.ArrayList;
@@ -112,8 +113,7 @@ class AnnotatedReportTest {
     @Test
     void shouldCreateDefensiveCopiesOfRepositoryStatisticsToAvoidConcurrentModification() {
         var repositoryStatistics = createRepositoryStatisticsWithFileStatistics();
-        var originalReport = new AnnotatedReport(
-                "original", new Report(), new io.jenkins.plugins.forensics.blame.Blames(), repositoryStatistics);
+        var originalReport = new AnnotatedReport("original", new Report(), new Blames(), repositoryStatistics);
 
         var aggregatedReport = new AnnotatedReport("aggregated");
         aggregatedReport.add(originalReport);
@@ -132,6 +132,26 @@ class AnnotatedReportTest {
 
             assertThat(aggregatedFileStats.getCommits()).isNotSameAs(originalFileStats.getCommits());
         }
+    }
+
+    @Test
+    void shouldKeepStatisticsIfOldNameOfRenamedFileIsReused() {
+        var statistics = new RepositoryStatistics();
+        statistics.addAll(List.of(
+                createCommit("1", "Old.java", 100),
+                createCommit("2", "New.java", 1).setOldPath(TreeString.valueOf("Old.java")),
+                createCommit("3", "Old.java", 7)));
+
+        var report = new AnnotatedReport(ID, new Report(), new Blames(), statistics);
+
+        var copy = report.getStatistics();
+        assertThat(copy.getFiles()).containsExactlyInAnyOrder("Old.java", "New.java");
+        assertThat(copy.get("Old.java")).isEqualTo(statistics.get("Old.java"));
+        assertThat(copy.get("New.java")).isEqualTo(statistics.get("New.java"));
+    }
+
+    private CommitDiffItem createCommit(final String id, final String fileName, final int addedLines) {
+        return new CommitDiffItem(id, "author", 1).addLines(addedLines).setNewPath(TreeString.valueOf(fileName));
     }
 
     private RepositoryStatistics createRepositoryStatisticsWithFileStatistics() {

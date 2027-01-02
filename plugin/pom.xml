@@ -46,6 +46,7 @@
     <testcontainers.version>2.0.5</testcontainers.version>
 
     <!-- Jenkins Plug-in Dependencies Versions -->
+    <forensics-api.version>4.2039.vee3d5604f595</forensics-api.version>
     <metrics-aggregation.version>2.301.v32da_c76a_4e5a_</metrics-aggregation.version>
     <flexible-publish.version>0.17</flexible-publish.version>
     <form-element-path.version>1.12</form-element-path.version>
@@ -107,6 +108,7 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>forensics-api</artifactId>
+      <version>${forensics-api.version}</version>
     </dependency>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
@@ -268,6 +270,7 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>forensics-api</artifactId>
+      <version>${forensics-api.version}</version>
       <classifier>tests</classifier>
       <scope>test</scope>
     </dependency>
