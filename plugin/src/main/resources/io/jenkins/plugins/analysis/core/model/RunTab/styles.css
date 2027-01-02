@@ -444,6 +444,7 @@
     align-items: center;
     gap: 0.5rem;
     white-space: nowrap;
+    user-select: none; /* a click on the label of a checkbox should not show a text cursor */
 
     .jenkins-select__input {
         min-width: 16em;
